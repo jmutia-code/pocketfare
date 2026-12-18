@@ -1,0 +1,19 @@
+{
+  "name": "PocketFare — Commute & Local Fare Tracker",
+  "short_name": "PocketFare",
+  "description": "One-tap daily transit fares, coffee runs, and small cash expense tracker.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF9F6",
+  "theme_color": "#0F766E",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230F766E'/%3E%3Cpath d='M96 192a40 40 0 0 1 40-40h240a40 40 0 0 1 40 40v24a40 40 0 0 0 0 80v24a40 40 0 0 1-40 40H136a40 40 0 0 1-40-40v-24a40 40 0 0 0 0-80v-24z' fill='none' stroke='%23ffffff' stroke-width='30' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M280 152v208' stroke='%23ffffff' stroke-width='26' stroke-dasharray='32 38' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
