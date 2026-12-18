@@ -1,0 +1,2860 @@
+<!DOCTYPE html>
+<html lang="en" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PocketFare — Commute & Local Fare Tracker</title>
+
+  <!-- Deployment SEO, Open Graph & Mobile Web App Metadata -->
+  <meta name="robots" content="noindex, nofollow" />
+  <meta
+    name="description"
+    content="A fast, mobile-first commute and local fare expense tracker. Log daily transit fares, coffee runs, and small cash expenses with one tap, view weekly totals, and export clean summaries."
+  />
+  <meta id="metaThemeColor" name="theme-color" content="#FAF9F6" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="PocketFare" />
+  <meta property="og:title" content="PocketFare — Commute & Local Fare Tracker" />
+  <meta
+    property="og:description"
+    content="One-tap daily transit fares, coffee runs, and small cash expenses with weekly totals and CSV/text summary export."
+  />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="PocketFare — Commute & Local Fare Tracker" />
+  <meta
+    name="twitter:description"
+    content="One-tap daily transit fare and small cash expense tracker. Private, local-first, and free in your browser."
+  />
+  <!-- Inline SVG favicon (prevents 404 requests on static hosts) -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F766E'/%3E%3Cpath d='M12 24a5 5 0 0 1 5-5h30a5 5 0 0 1 5 5v3a5 5 0 0 0 0 10v3a5 5 0 0 1-5 5H17a5 5 0 0 1-5-5v-3a5 5 0 0 0 0-10v-3z' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M35 19v26' stroke='%23ffffff' stroke-width='3.5' stroke-dasharray='4 5' stroke-linecap='round'/%3E%3C/svg%3E"
+  />
+
+  <!-- Google Fonts: Inter for crisp legibility and tabular numerals -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Configure Tailwind with class-based dark mode and refined neutral palette -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            paper: {
+              50: '#FAF9F6',
+              100: '#F4F2EC',
+              200: '#E8E5DC',
+              300: '#D6D1C4',
+            },
+            ink: {
+              900: '#181816',
+              800: '#272622',
+              700: '#3D3B35',
+              500: '#6C695F',
+              400: '#8F8B80',
+            },
+            brand: {
+              50: '#ECFDF5',
+              100: '#D1FAE5',
+              500: '#10B981',
+              600: '#0F766E',
+              700: '#0D5E57',
+              800: '#115E59',
+            },
+          },
+          boxShadow: {
+            card: '0 1px 2px rgba(24, 24, 22, 0.04), 0 4px 16px -4px rgba(24, 24, 22, 0.06)',
+            tap: '0 2px 6px rgba(24, 24, 22, 0.06), 0 1px 1px rgba(24, 24, 22, 0.04)',
+            float: '0 10px 30px -5px rgba(24, 24, 22, 0.22), 0 4px 10px -2px rgba(24, 24, 22, 0.12)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Optional Tone.js for subtle tactile tap feedback (no external audio URLs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js" defer></script>
+
+  <!-- Minimal utility styles for safe areas, smooth modals, scrollbars, and tabular digits -->
+  <style>
+    html {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Prevent double-tap zoom delay on mobile quick-log buttons */
+    .tap-btn {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Hide scrollbar cleanly inside horizontal filter chip strips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Gentle pop animation when a quick-log preset is tapped */
+    @keyframes tapPulse {
+      0% { transform: scale(1); }
+      35% { transform: scale(0.95); }
+      100% { transform: scale(1); }
+    }
+    .animate-tap {
+      animation: tapPulse 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Smooth slide/fade entry for sheets, modals, and list rows */
+    @keyframes sheetIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-sheet-in {
+      animation: sheetIn 210ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes rowIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-row-in {
+      animation: rowIn 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 14px) scale(0.96); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .animate-toast-in {
+      animation: toastIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Respect iOS bottom home indicator safe area */
+    .safe-pb {
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+    .safe-bottom-offset {
+      bottom: max(1.25rem, calc(env(safe-area-inset-bottom) + 0.75rem));
+    }
+  </style>
+</head>
+
+<body class="bg-paper-100 text-ink-900 dark:bg-zinc-950 dark:text-zinc-100 min-h-screen transition-colors duration-200 selection:bg-brand-100 selection:text-brand-800 dark:selection:bg-brand-800 dark:selection:text-brand-100">
+
+  <!-- ========================== -->
+  <!-- TOP STICKY APPLICATION BAR -->
+  <!-- ========================== -->
+  <header class="sticky top-0 z-30 bg-paper-100/85 dark:bg-zinc-950/85 backdrop-blur-md border-b border-paper-200/80 dark:border-zinc-800/80">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 dark:bg-emerald-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- Ticket / Commute Emblem SVG -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1a2 2 0 0 0 0 4v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1a2 2 0 0 0 0-4V9z" />
+            <path d="M13 7v10" stroke-dasharray="2 2.5" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-[15px] sm:text-base font-bold tracking-tight leading-tight truncate">PocketFare</h1>
+          <p class="text-[11px] text-ink-500 dark:text-zinc-400 leading-tight hidden sm:block">Daily commute &amp; small cash log</p>
+        </div>
+      </div>
+
+      <!-- Right Action Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Offline Indicator Pill (shown automatically when offline) -->
+        <span
+          id="offlineBadge"
+          class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 text-[11px] font-semibold"
+          title="Working offline — entries save locally"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+          <span>Offline</span>
+        </span>
+        <!-- Theme Toggle Button -->
+        <button
+          id="btnTheme"
+          type="button"
+          class="tap-btn p-2.5 rounded-xl text-ink-500 hover:text-ink-900 hover:bg-paper-200/70 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+          title="Toggle dark mode"
+          aria-label="Toggle dark mode"
+        >
+          <svg id="iconMoon" class="w-[18px] h-[18px] dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <svg id="iconSun" class="w-[18px] h-[18px] hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+        </button>
+
+        <!-- Settings / Preferences Button -->
+        <button
+          id="btnSettings"
+          type="button"
+          class="tap-btn p-2.5 rounded-xl text-ink-500 hover:text-ink-900 hover:bg-paper-200/70 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+          title="Settings &amp; backup"
+          aria-label="Settings and backup"
+        >
+          <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+
+        <!-- Primary Export Summary Button -->
+        <button
+          id="btnExport"
+          type="button"
+          class="tap-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-ink-900 hover:bg-ink-800 text-white dark:bg-zinc-100 dark:hover:bg-white dark:text-zinc-900 text-xs sm:text-[13px] font-semibold shadow-sm transition-all active:scale-95"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M5 21h14" />
+          </svg>
+          <span>Export</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================= -->
+  <!-- MAIN RESPONSIVE CONTENT -->
+  <!-- ======================= -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-28 lg:pb-12">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+
+      <!-- LEFT COLUMN: WEEKLY SUMMARY + ONE-TAP LOG (sticky on desktop) -->
+      <div class="lg:col-span-5 flex flex-col gap-5 lg:sticky lg:top-20">
+
+        <!-- HERO WEEKLY SUMMARY CARD -->
+        <section
+          aria-label="Weekly summary"
+          class="bg-white dark:bg-zinc-900 rounded-3xl p-5 shadow-card border border-paper-200/90 dark:border-zinc-800"
+        >
+          <!-- Week Navigation Row -->
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-1 bg-paper-100 dark:bg-zinc-800/80 p-1 rounded-xl">
+              <button
+                id="btnPrevWeek"
+                type="button"
+                class="tap-btn p-1.5 rounded-lg hover:bg-white dark:hover:bg-zinc-700 text-ink-500 hover:text-ink-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors"
+                aria-label="Previous week"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+              </button>
+              <span id="weekRangeLabel" class="px-2 text-xs font-semibold text-ink-700 dark:text-zinc-200 whitespace-nowrap tabular">
+                This Week
+              </span>
+              <button
+                id="btnNextWeek"
+                type="button"
+                class="tap-btn p-1.5 rounded-lg hover:bg-white dark:hover:bg-zinc-700 text-ink-500 hover:text-ink-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors disabled:opacity-35 disabled:pointer-events-none"
+                aria-label="Next week"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Jump back to current week chip (shown when viewing past weeks) -->
+            <button
+              id="btnJumpToday"
+              type="button"
+              class="hidden tap-btn px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 dark:bg-emerald-950/60 dark:text-emerald-300 text-[11px] font-semibold hover:bg-brand-100 dark:hover:bg-emerald-900/50 transition-colors"
+            >
+              Today
+            </button>
+            <!-- Delta vs prior week badge (shown on current week) -->
+            <span
+              id="weekDeltaBadge"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-paper-100 dark:bg-zinc-800 text-ink-500 dark:text-zinc-400 tabular"
+            >
+              —
+            </span>
+          </div>
+
+          <!-- Big Weekly Total Figure -->
+          <div class="flex items-end justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-400 dark:text-zinc-500 mb-0.5">
+                Weekly Total
+              </p>
+              <div id="weeklyTotalValue" class="text-[34px] sm:text-4xl font-extrabold tracking-tight leading-none tabular text-ink-900 dark:text-white">
+                ₱0.00
+              </div>
+            </div>
+            <div class="text-right">
+              <div id="weeklyCountLabel" class="text-xs font-semibold text-ink-700 dark:text-zinc-300 tabular">0 entries</div>
+              <div id="weeklyAvgLabel" class="text-[11px] text-ink-400 dark:text-zinc-500 tabular">₱0/day avg</div>
+            </div>
+          </div>
+
+          <!-- Optional Weekly Budget Progress Bar -->
+          <div id="budgetBarWrap" class="mt-4 hidden">
+            <div class="flex items-center justify-between text-[11px] mb-1.5 tabular">
+              <span id="budgetLeftLabel" class="font-medium text-ink-500 dark:text-zinc-400">Budget</span>
+              <span id="budgetPctLabel" class="font-semibold text-ink-700 dark:text-zinc-300">0%</span>
+            </div>
+            <div class="h-2 rounded-full bg-paper-100 dark:bg-zinc-800 overflow-hidden">
+              <div
+                id="budgetFill"
+                class="h-full rounded-full bg-brand-600 dark:bg-emerald-500 transition-all duration-500 ease-out"
+                style="width: 0%"
+              ></div>
+            </div>
+          </div>
+
+          <!-- Interactive 7-Day Spend Bar Chart -->
+          <div class="mt-5 pt-4 border-t border-paper-100 dark:border-zinc-800">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-medium text-ink-400 dark:text-zinc-500">
+                Daily breakdown <span class="hidden sm:inline">· tap a day to filter</span>
+              </span>
+              <button
+                id="btnClearDayFilter"
+                type="button"
+                class="hidden text-[11px] font-semibold text-brand-600 dark:text-emerald-400 hover:underline"
+              >
+                Show full week
+              </button>
+            </div>
+            <div id="weeklyChart" class="grid grid-cols-7 gap-1.5 items-end h-[112px]">
+              <!-- Populated dynamically by renderWeeklySummary() -->
+            </div>
+          </div>
+
+          <!-- Category Mini Summary Strip -->
+          <div id="categoryBreakdownStrip" class="mt-4 flex flex-wrap gap-1.5">
+            <!-- Populated dynamically -->
+          </div>
+        </section>
+
+        <!-- ONE-TAP QUICK LOG SECTION -->
+        <section
+          aria-label="One-tap expense presets"
+          class="bg-white dark:bg-zinc-900 rounded-3xl p-5 shadow-card border border-paper-200/90 dark:border-zinc-800"
+        >
+          <div class="flex items-center justify-between gap-2 mb-3.5">
+            <div>
+              <h2 class="text-sm font-bold text-ink-900 dark:text-white tracking-tight">One-Tap Log</h2>
+              <p id="quickLogTargetHint" class="text-[11px] text-ink-400 dark:text-zinc-500">
+                Tap any fare to record it instantly
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button
+                id="btnManagePresets"
+                type="button"
+                class="tap-btn px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-ink-500 hover:text-ink-900 bg-paper-100 hover:bg-paper-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700 transition-colors"
+              >
+                Edit
+              </button>
+              <button
+                id="btnOpenCustom"
+                type="button"
+                class="tap-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-brand-600 hover:bg-brand-700 text-white dark:bg-emerald-600 dark:hover:bg-emerald-500 transition-all active:scale-95"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span>Custom</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Responsive Quick-Tap Preset Grid -->
+          <div id="presetGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2.5">
+            <!-- Populated dynamically by renderPresets() -->
+          </div>
+
+          <!-- Alert strip shown when user is viewing or filtering a past day -->
+          <div
+            id="pastDateNotice"
+            class="hidden mt-3 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/70 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-[11px]"
+          >
+            <span id="pastDateNoticeText">New taps will log to Fri, Dec 18</span>
+            <button id="btnResetLogTarget" type="button" class="font-bold underline shrink-0">Use today</button>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- RIGHT COLUMN: FILTERABLE DAILY EXPENSE LOG -->
+      <section
+        aria-label="Expense log"
+        class="lg:col-span-7 bg-white dark:bg-zinc-900 rounded-3xl shadow-card border border-paper-200/90 dark:border-zinc-800 overflow-hidden"
+      >
+        <!-- Log Header & Filter Controls -->
+        <div class="p-4 sm:p-5 border-b border-paper-100 dark:border-zinc-800">
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <div class="flex items-center gap-2 min-w-0">
+              <h2 class="text-sm font-bold text-ink-900 dark:text-white tracking-tight truncate">Activity Log</h2>
+              <span
+                id="logScopeBadge"
+                class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-paper-100 text-ink-500 dark:bg-zinc-800 dark:text-zinc-400 whitespace-nowrap"
+              >
+                This week
+              </span>
+            </div>
+
+            <!-- Compact Search Toggle / Input -->
+            <div class="relative w-36 sm:w-48">
+              <svg class="w-3.5 h-3.5 text-ink-400 dark:text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                id="searchInput"
+                type="search"
+                placeholder="Search note…"
+                class="w-full pl-8 pr-2.5 py-1.5 rounded-xl bg-paper-100 dark:bg-zinc-800 text-xs text-ink-900 dark:text-zinc-100 placeholder:text-ink-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-brand-500/40 transition-shadow"
+              />
+            </div>
+          </div>
+
+          <!-- Horizontal Category Filter Pills -->
+          <div id="categoryFilterRow" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Grouped Daily Entries Container -->
+        <div id="expenseLogContainer" class="divide-y divide-paper-100 dark:divide-zinc-800/80 min-h-[260px]">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Subtle Sample Data Footer Notice (visible only while sample seed is untouched/present) -->
+        <div
+          id="sampleDataFooter"
+          class="hidden px-4 sm:px-5 py-3 bg-paper-50 dark:bg-zinc-900/70 border-t border-paper-100 dark:border-zinc-800 flex items-center justify-between gap-2 text-[11px] text-ink-500 dark:text-zinc-400"
+        >
+          <span>Includes sample commute entries to preview totals &amp; export.</span>
+          <button
+            id="btnClearSample"
+            type="button"
+            class="font-semibold text-brand-700 dark:text-emerald-400 hover:underline whitespace-nowrap"
+          >
+            Clear samples
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Mobile Floating Action Button (thumb-friendly custom entry) -->
+  <button
+    id="fabCustom"
+    type="button"
+    class="lg:hidden tap-btn fixed right-4 safe-bottom-offset z-20 inline-flex items-center gap-2 pl-4 pr-5 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white dark:bg-emerald-600 dark:hover:bg-emerald-500 shadow-float font-semibold text-sm active:scale-95 transition-transform"
+    aria-label="Add custom expense"
+  >
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+    <span>Add</span>
+  </button>
+
+  <!-- ===================== -->
+  <!-- UNDO / FEEDBACK TOAST -->
+  <!-- ===================== -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="hidden fixed left-1/2 -translate-x-1/2 safe-bottom-offset z-50 max-w-[92vw] sm:max-w-md w-max"
+  >
+    <div class="animate-toast-in flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-ink-900 dark:bg-zinc-100 text-white dark:text-zinc-900 shadow-float text-xs sm:text-[13px] font-medium">
+      <span id="toastMessage" class="truncate">Added entry</span>
+      <button
+        id="toastUndoBtn"
+        type="button"
+        class="hidden px-2.5 py-1 rounded-lg bg-white/15 dark:bg-zinc-900/15 hover:bg-white/25 dark:hover:bg-zinc-900/25 font-bold text-emerald-300 dark:text-brand-700 shrink-0 transition-colors"
+      >
+        Undo
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================== -->
+  <!-- MODAL: ADD / EDIT CUSTOM EXPENSE FORM -->
+  <!-- ===================================== -->
+  <div id="modalExpense" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-backdrop absolute inset-0 bg-ink-900/45 dark:bg-black/65 backdrop-blur-[2px]" data-close="modalExpense"></div>
+    <div class="animate-sheet-in relative w-full sm:max-w-md bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-paper-200 dark:border-zinc-800 max-h-[92vh] overflow-y-auto safe-pb">
+      <!-- Handle bar on mobile -->
+      <div class="sm:hidden flex justify-center pt-2.5">
+        <div class="w-10 h-1 rounded-full bg-paper-300 dark:bg-zinc-700"></div>
+      </div>
+
+      <div class="px-5 pt-4 pb-2 flex items-center justify-between">
+        <h3 id="expenseModalTitle" class="text-base font-bold text-ink-900 dark:text-white">Add Expense</h3>
+        <button type="button" data-close="modalExpense" class="tap-btn p-2 -mr-2 rounded-xl text-ink-400 hover:text-ink-900 dark:hover:text-white hover:bg-paper-100 dark:hover:bg-zinc-800" aria-label="Close">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <form id="expenseForm" class="px-5 pb-5 space-y-4">
+        <input type="hidden" id="expId" />
+
+        <!-- Big Amount Input + Quick Bump Chips -->
+        <div>
+          <label for="expAmount" class="block text-[11px] font-semibold uppercase tracking-wider text-ink-400 dark:text-zinc-500 mb-1.5">Amount</label>
+          <div class="relative flex items-center">
+            <span id="expCurrencyPrefix" class="absolute left-4 text-2xl font-bold text-ink-400 dark:text-zinc-500 select-none">₱</span>
+            <input
+              id="expAmount"
+              type="number"
+              inputmode="decimal"
+              step="any"
+              min="0.01"
+              required
+              placeholder="0.00"
+              class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-paper-100 dark:bg-zinc-800 text-2xl font-extrabold tabular text-ink-900 dark:text-white placeholder:text-ink-400/60 focus:outline-none focus:ring-2 focus:ring-brand-500/50"
+            />
+          </div>
+          <!-- Quick add amount bumps -->
+          <div id="amountBumpChips" class="mt-2 flex items-center gap-1.5 flex-wrap">
+            <!-- Populated based on currency magnitude -->
+          </div>
+        </div>
+
+        <!-- Category Selection -->
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-ink-400 dark:text-zinc-500 mb-1.5">Category</label>
+          <div id="expCategoryPicker" class="grid grid-cols-3 gap-1.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Item Label -->
+        <div>
+          <label for="expLabel" class="block text-[11px] font-semibold uppercase tracking-wider text-ink-400 dark:text-zinc-500 mb-1.5">What for?</label>
+          <input
+            id="expLabel"
+            type="text"
+            maxlength="40"
+            required
+            placeholder="e.g., Jeepney, Iced Latte, Lunch"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-paper-100 dark:bg-zinc-800 text-sm text-ink-900 dark:text-white placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-brand-500/50"
+          />
+        </div>
+
+        <!-- Date / Time / Payment Row -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="expDate" class="block text-[11px] font-semibold uppercase tracking-wider text-ink-400 dark:text-zinc-500 mb-1.5">Date</label>
+            <input
+              id="expDate"
+              type="date"
+              required
+              class="w-full px-3 py-2.5 rounded-xl bg-paper-100 dark:bg-zinc-800 text-xs sm:text-sm text-ink-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/50 tabular"
+            />
+          </div>
+          <div>
+            <label for="expTime" class="block text-[11px] font-semibold uppercase tracking-wider text-ink-400 dark:text-zinc-500 mb-1.5">Time</label>
+            <input
+              id="expTime"
+              type="time"
+              required
+              class="w-full px-3 py-2.5 rounded-xl bg-paper-100 dark:bg-zinc-800 text-xs sm:text-sm text-ink-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/50 tabular"
+            />
+          </div>
+        </div>
+
+        <!-- Payment Method Pills -->
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-ink-400 dark:text-zinc-500 mb-1.5">Paid with</label>
+          <div id="expPaymentPicker" class="grid grid-cols-3 gap-1.5">
+            <!-- Cash / E-Wallet / Card -->
+          </div>
+        </div>
+
+        <!-- Optional Note -->
+        <div>
+          <label for="expNote" class="block text-[11px] font-semibold uppercase tracking-wider text-ink-400 dark:text-zinc-500 mb-1.5">Note (optional)</label>
+          <input
+            id="expNote"
+            type="text"
+            maxlength="80"
+            placeholder="Route, shop name, or quick detail"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-paper-100 dark:bg-zinc-800 text-sm text-ink-900 dark:text-white placeholder:text-ink-400 focus:outline-none focus:ring-2 focus:ring-brand-500/50"
+          />
+        </div>
+
+        <!-- Save as Preset Checkbox (shown only on new entry) -->
+        <label id="saveAsPresetWrap" class="flex items-center gap-2.5 p-2.5 rounded-xl bg-paper-50 dark:bg-zinc-800/60 cursor-pointer select-none">
+          <input id="expSavePreset" type="checkbox" class="w-4 h-4 rounded accent-brand-600" />
+          <span class="text-xs font-medium text-ink-700 dark:text-zinc-300">Also save as a One-Tap preset button</span>
+        </label>
+
+        <!-- Error feedback inside form -->
+        <p id="expFormError" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400"></p>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2 pt-1">
+          <button
+            id="btnDeleteExpense"
+            type="button"
+            class="hidden tap-btn px-3.5 py-3 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 text-sm font-semibold transition-colors"
+          >
+            Delete
+          </button>
+          <button
+            id="btnDuplicateExpense"
+            type="button"
+            class="hidden tap-btn px-3.5 py-3 rounded-xl bg-paper-100 hover:bg-paper-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-ink-700 dark:text-zinc-200 text-sm font-semibold transition-colors"
+          >
+            Log again
+          </button>
+          <button
+            type="submit"
+            class="tap-btn flex-1 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-sm font-bold shadow-sm transition-all active:scale-[0.98]"
+          >
+            Save Expense
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================== -->
+  <!-- MODAL: EXPORT SUMMARY TOOL -->
+  <!-- ========================== -->
+  <div id="modalExport" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-backdrop absolute inset-0 bg-ink-900/45 dark:bg-black/65 backdrop-blur-[2px]" data-close="modalExport"></div>
+    <div class="animate-sheet-in relative w-full sm:max-w-lg bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-paper-200 dark:border-zinc-800 max-h-[92vh] overflow-y-auto safe-pb">
+      <div class="sm:hidden flex justify-center pt-2.5">
+        <div class="w-10 h-1 rounded-full bg-paper-300 dark:bg-zinc-700"></div>
+      </div>
+
+      <div class="px-5 pt-4 pb-3 flex items-center justify-between border-b border-paper-100 dark:border-zinc-800">
+        <div>
+          <h3 class="text-base font-bold text-ink-900 dark:text-white">Export Summary</h3>
+          <p class="text-[11px] text-ink-400 dark:text-zinc-500">Copy to notes/chat or download as a spreadsheet</p>
+        </div>
+        <button type="button" data-close="modalExport" class="tap-btn p-2 -mr-2 rounded-xl text-ink-400 hover:text-ink-900 dark:hover:text-white hover:bg-paper-100 dark:hover:bg-zinc-800" aria-label="Close">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Scope & Format Controls -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-ink-400 dark:text-zinc-500 mb-1.5">Period</span>
+            <div class="grid grid-cols-3 gap-1 bg-paper-100 dark:bg-zinc-800 p-1 rounded-xl" id="exportScopeGroup">
+              <button type="button" data-scope="week" class="export-scope-btn py-1.5 rounded-lg text-[11px] font-semibold transition-colors">Week</button>
+              <button type="button" data-scope="month" class="export-scope-btn py-1.5 rounded-lg text-[11px] font-semibold transition-colors">Month</button>
+              <button type="button" data-scope="all" class="export-scope-btn py-1.5 rounded-lg text-[11px] font-semibold transition-colors">All</button>
+            </div>
+          </div>
+
+          <div>
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-ink-400 dark:text-zinc-500 mb-1.5">Format</span>
+            <div class="grid grid-cols-3 gap-1 bg-paper-100 dark:bg-zinc-800 p-1 rounded-xl" id="exportFormatGroup">
+              <button type="button" data-format="text" class="export-format-btn py-1.5 rounded-lg text-[11px] font-semibold transition-colors">Summary</button>
+              <button type="button" data-format="csv" class="export-format-btn py-1.5 rounded-lg text-[11px] font-semibold transition-colors">CSV</button>
+              <button type="button" data-format="md" class="export-format-btn py-1.5 rounded-lg text-[11px] font-semibold transition-colors">Table</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview Textarea -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span id="exportMetaLabel" class="text-[11px] font-medium text-ink-500 dark:text-zinc-400 tabular">0 entries</span>
+            <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-500 dark:text-zinc-400 cursor-pointer select-none">
+              <input id="exportIncludeItems" type="checkbox" checked class="w-3.5 h-3.5 rounded accent-brand-600" />
+              Include item lines
+            </label>
+          </div>
+          <textarea
+            id="exportPreview"
+            readonly
+            rows="11"
+            class="w-full p-3.5 rounded-2xl bg-paper-50 dark:bg-zinc-950 border border-paper-200 dark:border-zinc-800 font-mono text-[11.5px] leading-relaxed text-ink-800 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-brand-500/40 resize-y"
+          ></textarea>
+        </div>
+
+        <!-- Copy & Download Actions -->
+        <div class="flex flex-col sm:flex-row gap-2">
+          <button
+            id="btnCopyExport"
+            type="button"
+            class="tap-btn flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-ink-900 hover:bg-ink-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-900 text-sm font-bold transition-all active:scale-[0.98]"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            </svg>
+            <span id="btnCopyExportText">Copy Summary</span>
+          </button>
+          <button
+            id="btnDownloadExport"
+            type="button"
+            class="tap-btn flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-sm font-bold transition-all active:scale-[0.98]"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M12 15V3" />
+            </svg>
+            <span id="btnDownloadExportText">Download .txt</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================= -->
+  <!-- MODAL: MANAGE ONE-TAP PRESETS -->
+  <!-- ============================= -->
+  <div id="modalPresets" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-backdrop absolute inset-0 bg-ink-900/45 dark:bg-black/65 backdrop-blur-[2px]" data-close="modalPresets"></div>
+    <div class="animate-sheet-in relative w-full sm:max-w-md bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-paper-200 dark:border-zinc-800 max-h-[92vh] overflow-y-auto safe-pb">
+      <div class="sm:hidden flex justify-center pt-2.5">
+        <div class="w-10 h-1 rounded-full bg-paper-300 dark:bg-zinc-700"></div>
+      </div>
+
+      <div class="px-5 pt-4 pb-3 flex items-center justify-between border-b border-paper-100 dark:border-zinc-800">
+        <div>
+          <h3 class="text-base font-bold text-ink-900 dark:text-white">One-Tap Presets</h3>
+          <p class="text-[11px] text-ink-400 dark:text-zinc-500">Customize your daily transit fares &amp; coffee runs</p>
+        </div>
+        <button type="button" data-close="modalPresets" class="tap-btn p-2 -mr-2 rounded-xl text-ink-400 hover:text-ink-900 dark:hover:text-white hover:bg-paper-100 dark:hover:bg-zinc-800" aria-label="Close">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Existing Presets List -->
+        <div id="presetManagerList" class="space-y-2">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Add New Preset Mini Form -->
+        <form id="newPresetForm" class="p-3.5 rounded-2xl bg-paper-50 dark:bg-zinc-800/60 border border-paper-200/70 dark:border-zinc-700/60 space-y-2.5">
+          <div class="text-xs font-bold text-ink-800 dark:text-zinc-200">Add quick-tap button</div>
+          <div class="grid grid-cols-3 gap-2">
+            <input
+              id="presetLabelInput"
+              type="text"
+              maxlength="20"
+              required
+              placeholder="Label (e.g. Ferry)"
+              class="col-span-2 px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-paper-200 dark:border-zinc-700 text-xs text-ink-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+            />
+            <input
+              id="presetAmountInput"
+              type="number"
+              inputmode="decimal"
+              step="any"
+              min="0.01"
+              required
+              placeholder="Fare"
+              class="px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-paper-200 dark:border-zinc-700 text-xs tabular text-ink-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+            />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select
+              id="presetCategoryInput"
+              class="px-2.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-paper-200 dark:border-zinc-700 text-xs text-ink-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+            >
+              <option value="transit">Transit</option>
+              <option value="coffee">Coffee</option>
+              <option value="meals">Meals</option>
+              <option value="cash">Small Cash</option>
+              <option value="other">Other</option>
+            </select>
+            <select
+              id="presetPaymentInput"
+              class="px-2.5 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-paper-200 dark:border-zinc-700 text-xs text-ink-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+            >
+              <option value="Cash">Cash</option>
+              <option value="E-Wallet">E-Wallet</option>
+              <option value="Card">Card</option>
+            </select>
+          </div>
+          <button
+            type="submit"
+            class="tap-btn w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-bold transition-all active:scale-[0.98]"
+          >
+            + Add Preset Button
+          </button>
+        </form>
+
+        <button
+          id="btnRestoreDefaultPresets"
+          type="button"
+          class="w-full py-2 text-[11px] font-semibold text-ink-400 hover:text-ink-700 dark:hover:text-zinc-200 transition-colors"
+        >
+          Restore default commute presets
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== -->
+  <!-- MODAL: SETTINGS & DATA BACKUP  -->
+  <!-- ============================== -->
+  <div id="modalSettings" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-backdrop absolute inset-0 bg-ink-900/45 dark:bg-black/65 backdrop-blur-[2px]" data-close="modalSettings"></div>
+    <div class="animate-sheet-in relative w-full sm:max-w-md bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-paper-200 dark:border-zinc-800 max-h-[92vh] overflow-y-auto safe-pb">
+      <div class="sm:hidden flex justify-center pt-2.5">
+        <div class="w-10 h-1 rounded-full bg-paper-300 dark:bg-zinc-700"></div>
+      </div>
+
+      <div class="px-5 pt-4 pb-3 flex items-center justify-between border-b border-paper-100 dark:border-zinc-800">
+        <h3 class="text-base font-bold text-ink-900 dark:text-white">Preferences &amp; Data</h3>
+        <button type="button" data-close="modalSettings" class="tap-btn p-2 -mr-2 rounded-xl text-ink-400 hover:text-ink-900 dark:hover:text-white hover:bg-paper-100 dark:hover:bg-zinc-800" aria-label="Close">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5">
+        <!-- Currency -->
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-semibold text-ink-900 dark:text-white">Currency</div>
+            <div class="text-[11px] text-ink-400 dark:text-zinc-500">Symbol used across logs &amp; export</div>
+          </div>
+          <select
+            id="settingCurrency"
+            class="px-3 py-2 rounded-xl bg-paper-100 dark:bg-zinc-800 text-xs font-semibold text-ink-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+          >
+            <option value="PHP">₱ PHP</option>
+            <option value="USD">$ USD</option>
+            <option value="EUR">€ EUR</option>
+            <option value="GBP">£ GBP</option>
+            <option value="JPY">¥ JPY</option>
+            <option value="SGD">S$ SGD</option>
+            <option value="AUD">A$ AUD</option>
+          </select>
+        </div>
+
+        <!-- Weekly Budget Cap -->
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-semibold text-ink-900 dark:text-white">Weekly budget</div>
+            <div class="text-[11px] text-ink-400 dark:text-zinc-500">Leave 0 to hide progress bar</div>
+          </div>
+          <input
+            id="settingBudget"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            step="any"
+            class="w-28 px-3 py-2 rounded-xl bg-paper-100 dark:bg-zinc-800 text-right text-xs font-semibold tabular text-ink-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+          />
+        </div>
+
+        <!-- Week Start Day -->
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-semibold text-ink-900 dark:text-white">Week starts on</div>
+            <div class="text-[11px] text-ink-400 dark:text-zinc-500">Controls 7-day totals &amp; chart</div>
+          </div>
+          <select
+            id="settingWeekStart"
+            class="px-3 py-2 rounded-xl bg-paper-100 dark:bg-zinc-800 text-xs font-semibold text-ink-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+          >
+            <option value="1">Monday</option>
+            <option value="0">Sunday</option>
+          </select>
+        </div>
+
+        <!-- Subtle Tap Sound -->
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-sm font-semibold text-ink-900 dark:text-white">Tap sound effect</div>
+            <div class="text-[11px] text-ink-400 dark:text-zinc-500">Soft chime when recording a fare</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input id="settingSound" type="checkbox" class="sr-only peer" />
+            <div class="w-11 h-6 bg-paper-200 dark:bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:bg-brand-600 dark:peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+          </label>
+        </div>
+
+        <!-- Local Storage Info & Backup/Restore -->
+        <div class="pt-4 border-t border-paper-100 dark:border-zinc-800 space-y-2.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-ink-400 dark:text-zinc-500">Your Data (Stored Locally)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              id="btnBackupJson"
+              type="button"
+              class="tap-btn py-2.5 rounded-xl bg-paper-100 hover:bg-paper-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-xs font-semibold text-ink-800 dark:text-zinc-200 transition-colors"
+            >
+              Backup JSON
+            </button>
+            <label class="tap-btn py-2.5 rounded-xl bg-paper-100 hover:bg-paper-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-xs font-semibold text-ink-800 dark:text-zinc-200 text-center cursor-pointer transition-colors">
+              Restore JSON
+              <input id="inputRestoreJson" type="file" accept="application/json,.json" class="hidden" />
+            </label>
+          </div>
+          <button
+            id="btnAskClearAll"
+            type="button"
+            class="tap-btn w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-xs font-semibold text-rose-700 dark:text-rose-300 transition-colors"
+          >
+            Clear All Expense Entries
+          </button>
+        </div>
+
+        <!-- Home Screen & Share Link Notice -->
+        <div class="pt-4 border-t border-paper-100 dark:border-zinc-800 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-ink-400 dark:text-zinc-500">Access Anywhere</span>
+            <div class="flex items-center gap-1.5">
+              <button
+                id="btnInstallApp"
+                type="button"
+                class="hidden tap-btn px-2.5 py-1 rounded-lg bg-ink-900 hover:bg-ink-800 dark:bg-zinc-100 dark:hover:bg-white text-[11px] font-semibold text-white dark:text-zinc-900 transition-colors"
+              >
+                Install App
+              </button>
+              <button
+                id="btnCopyAppLink"
+                type="button"
+                class="tap-btn px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-[11px] font-semibold text-brand-700 dark:text-emerald-300 transition-colors"
+              >
+                Copy Link
+              </button>
+            </div>
+          </div>
+          <div
+            id="offlineStatusText"
+            class="px-3 py-2 rounded-xl bg-paper-50 dark:bg-zinc-800/60 text-[11px] font-medium text-ink-500 dark:text-zinc-400"
+          >
+            Checking offline status…
+          </div>
+          <p class="text-[11px] text-ink-500 dark:text-zinc-400 leading-relaxed">
+            Use your browser menu to <strong class="text-ink-700 dark:text-zinc-200">Add to Home Screen</strong> on iOS or Android. Entries stay privately on this device only — use <strong class="text-ink-700 dark:text-zinc-200">Backup JSON</strong> above to transfer data to another phone or laptop.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== -->
+  <!-- CUSTOM IN-APP CONFIRM DIALOG   -->
+  <!-- (Replaces native confirm())    -->
+  <!-- ============================== -->
+  <div id="modalConfirm" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="modal-backdrop absolute inset-0 bg-ink-900/50 dark:bg-black/70 backdrop-blur-[2px]" data-close="modalConfirm"></div>
+    <div class="animate-sheet-in relative w-full max-w-xs bg-white dark:bg-zinc-900 rounded-3xl p-5 shadow-2xl border border-paper-200 dark:border-zinc-800">
+      <h3 id="confirmTitle" class="text-base font-bold text-ink-900 dark:text-white mb-1.5">Are you sure?</h3>
+      <p id="confirmMessage" class="text-xs text-ink-500 dark:text-zinc-400 leading-relaxed mb-5">This action cannot be undone.</p>
+      <div class="flex gap-2">
+        <button
+          id="btnConfirmCancel"
+          type="button"
+          class="tap-btn flex-1 py-2.5 rounded-xl bg-paper-100 hover:bg-paper-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-xs font-semibold text-ink-700 dark:text-zinc-200"
+        >
+          Cancel
+        </button>
+        <button
+          id="btnConfirmOk"
+          type="button"
+          class="tap-btn flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
+        >
+          Clear
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== -->
+  <!-- APPLICATION JAVASCRIPT         -->
+  <!-- ============================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------------------------------------------------------
+       * CONSTANTS, METADATA & INLINE SVG ICON REGISTRY
+       * --------------------------------------------------------------- */
+      const STORAGE_KEY = 'pocketfare_state_v1';
+
+      const CURRENCIES = {
+        PHP: { symbol: '₱', code: 'PHP', decimals: 2, bumps: [10, 20, 50, 100], defaultBudget: 1500 },
+        USD: { symbol: '$', code: 'USD', decimals: 2, bumps: [2, 5, 10, 20], defaultBudget: 60 },
+        EUR: { symbol: '€', code: 'EUR', decimals: 2, bumps: [2, 5, 10, 20], defaultBudget: 55 },
+        GBP: { symbol: '£', code: 'GBP', decimals: 2, bumps: [2, 5, 10, 20], defaultBudget: 50 },
+        JPY: { symbol: '¥', code: 'JPY', decimals: 0, bumps: [100, 200, 500, 1000], defaultBudget: 5000 },
+        SGD: { symbol: 'S$', code: 'SGD', decimals: 2, bumps: [2, 5, 10, 20], defaultBudget: 60 },
+        AUD: { symbol: 'A$', code: 'AUD', decimals: 2, bumps: [2, 5, 10, 20], defaultBudget: 70 },
+      };
+
+      const CATEGORIES = {
+        transit: {
+          id: 'transit',
+          label: 'Transit',
+          barColor: 'bg-teal-600 dark:bg-teal-400',
+          badgeClass: 'bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300',
+          dotClass: 'bg-teal-600 dark:bg-teal-400',
+          icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>`,
+        },
+        coffee: {
+          id: 'coffee',
+          label: 'Coffee',
+          barColor: 'bg-amber-600 dark:bg-amber-400',
+          badgeClass: 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+          dotClass: 'bg-amber-600 dark:bg-amber-400',
+          icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/></svg>`,
+        },
+        meals: {
+          id: 'meals',
+          label: 'Meals',
+          barColor: 'bg-orange-600 dark:bg-orange-400',
+          badgeClass: 'bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300',
+          dotClass: 'bg-orange-600 dark:bg-orange-400',
+          icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>`,
+        },
+        cash: {
+          id: 'cash',
+          label: 'Small Cash',
+          barColor: 'bg-sky-600 dark:bg-sky-400',
+          badgeClass: 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300',
+          dotClass: 'bg-sky-600 dark:bg-sky-400',
+          icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>`,
+        },
+        other: {
+          id: 'other',
+          label: 'Other',
+          barColor: 'bg-violet-600 dark:bg-violet-400',
+          badgeClass: 'bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300',
+          dotClass: 'bg-violet-600 dark:bg-violet-400',
+          icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".8" fill="currentColor"/></svg>`,
+        },
+      };
+
+      const PAYMENTS = ['Cash', 'E-Wallet', 'Card'];
+
+      // Custom subtle presets icon helpers (for tricycle, ride-hail, jeepney feel)
+      const PRESET_ICON_MAP = {
+        jeepney: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-3a4 4 0 0 1 4-4h8l3 4h2a1 1 0 0 1 1 1v3h-2"/><path d="M3 14h2m4 0h6m4 0h2"/><circle cx="7" cy="15" r="2"/><circle cx="17" cy="15" r="2"/></svg>`,
+        tricycle: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6M12 17V9l4-2"/><path d="M16 14v-3h2l2 3"/></svg>`,
+        ride: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/><circle cx="6.5" cy="16.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>`,
+      };
+
+      /* ---------------------------------------------------------------
+       * DEFAULT PRESETS & SAMPLE DATA (relative to current local date)
+       * --------------------------------------------------------------- */
+      function getDefaultPresets(currencyCode) {
+        if (currencyCode === 'PHP') {
+          return [
+            { id: 'p-jeep', label: 'Jeepney', amount: 15, category: 'transit', payment: 'Cash', iconKey: 'jeepney' },
+            { id: 'p-trike', label: 'Tricycle', amount: 25, category: 'transit', payment: 'Cash', iconKey: 'tricycle' },
+            { id: 'p-bus', label: 'Bus / UV', amount: 35, category: 'transit', payment: 'Cash' },
+            { id: 'p-ride', label: 'Ride-Hail', amount: 95, category: 'transit', payment: 'E-Wallet', iconKey: 'ride' },
+            { id: 'p-coffee', label: 'Coffee Run', amount: 140, category: 'coffee', payment: 'E-Wallet' },
+            { id: 'p-snack', label: 'Snacks / Cash', amount: 50, category: 'cash', payment: 'Cash' },
+          ];
+        }
+        const scale = currencyCode === 'JPY' ? 100 : 1;
+        return [
+          { id: 'p-bus', label: 'Bus / Metro', amount: 2.5 * scale, category: 'transit', payment: 'Card' },
+          { id: 'p-shuttle', label: 'Local Ride', amount: 4 * scale, category: 'transit', payment: 'Cash', iconKey: 'jeepney' },
+          { id: 'p-cab', label: 'Ride-Hail', amount: 12 * scale, category: 'transit', payment: 'E-Wallet', iconKey: 'ride' },
+          { id: 'p-coffee', label: 'Coffee Run', amount: 4.5 * scale, category: 'coffee', payment: 'Card' },
+          { id: 'p-lunch', label: 'Quick Bite', amount: 9 * scale, category: 'meals', payment: 'Cash' },
+          { id: 'p-snack', label: 'Small Cash', amount: 3 * scale, category: 'cash', payment: 'Cash' },
+        ];
+      }
+
+      /** Generates a modest realistic week of commute/coffee entries on first launch */
+      function buildSampleEntries() {
+        const now = new Date();
+        const todayStr = toLocalDateStr(now);
+        const daysBack = (n) => {
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - n);
+          return toLocalDateStr(d);
+        };
+        const list = [
+          { label: 'Jeepney', amount: 15, category: 'transit', payment: 'Cash', note: 'Morning commute', dayOffset: 0, time: '07:45' },
+          { label: 'Coffee Run', amount: 140, category: 'coffee', payment: 'E-Wallet', note: 'Iced Americano', dayOffset: 0, time: '09:10' },
+          { label: 'Jeepney', amount: 15, category: 'transit', payment: 'Cash', note: 'Ride home', dayOffset: 1, time: '18:20' },
+          { label: 'Snacks / Cash', amount: 50, category: 'cash', payment: 'Cash', note: 'Water & bread', dayOffset: 1, time: '15:05' },
+          { label: 'Tricycle', amount: 25, category: 'transit', payment: 'Cash', note: 'Corner drop-off', dayOffset: 1, time: '07:35' },
+          { label: 'Bus / UV', amount: 35, category: 'transit', payment: 'Cash', note: 'Express van', dayOffset: 2, time: '08:00' },
+          { label: 'Quick Lunch', amount: 120, category: 'meals', payment: 'Cash', note: 'Rice meal', dayOffset: 2, time: '12:25' },
+          { label: 'Coffee Run', amount: 95, category: 'coffee', payment: 'Cash', note: 'Afternoon pickup', dayOffset: 3, time: '14:40' },
+          { label: 'Ride-Hail', amount: 95, category: 'transit', payment: 'E-Wallet', note: 'Rainy evening', dayOffset: 3, time: '19:05' },
+          { label: 'Jeepney', amount: 15, category: 'transit', payment: 'Cash', note: 'To town', dayOffset: 4, time: '08:12' },
+          // Prior week entries so week-over-week comparison displays immediately
+          { label: 'Bus / UV', amount: 35, category: 'transit', payment: 'Cash', note: '', dayOffset: 7, time: '08:05' },
+          { label: 'Coffee Run', amount: 140, category: 'coffee', payment: 'E-Wallet', note: '', dayOffset: 8, time: '09:20' },
+          { label: 'Ride-Hail', amount: 110, category: 'transit', payment: 'E-Wallet', note: 'Late errand', dayOffset: 9, time: '19:40' },
+          { label: 'Quick Lunch', amount: 165, category: 'meals', payment: 'Cash', note: '', dayOffset: 10, time: '12:30' },
+          { label: 'Tricycle', amount: 50, category: 'transit', payment: 'Cash', note: 'Round trip', dayOffset: 11, time: '17:10' },
+        ];
+
+        return list.map((item, idx) => ({
+          id: `sample-${Date.now()}-${idx}`,
+          label: item.label,
+          amount: item.amount,
+          category: item.category,
+          payment: item.payment,
+          note: item.note,
+          date: item.dayOffset === 0 ? todayStr : daysBack(item.dayOffset),
+          time: item.time,
+          isSample: true,
+          createdAt: Date.now() - item.dayOffset * 86400000 - idx * 1000,
+        }));
+      }
+
+      /* ---------------------------------------------------------------
+       * APPLICATION STATE
+       * --------------------------------------------------------------- */
+      let state = {
+        entries: [],
+        presets: getDefaultPresets('PHP'),
+        settings: {
+          currency: 'PHP',
+          weeklyBudget: 1500,
+          weekStartsOn: 1, // 1 = Monday, 0 = Sunday
+          soundEnabled: true,
+          darkMode: false,
+        },
+      };
+
+      // Transient UI state
+      let ui = {
+        weekOffset: 0, // 0 = current week, -1 = last week, etc.
+        selectedDay: null, // 'YYYY-MM-DD' when a bar in the chart is tapped
+        filterCategory: 'all',
+        searchQuery: '',
+        exportScope: 'week',
+        exportFormat: 'text',
+        selectedModalCategory: 'transit',
+        selectedModalPayment: 'Cash',
+        pendingConfirm: null,
+        undoAction: null,
+        toastTimer: null,
+        deferredInstallPrompt: null,
+        swReady: false,
+      };
+
+      /* ---------------------------------------------------------------
+       * TIMEZONE-SAFE DATE & CURRENCY HELPERS
+       * --------------------------------------------------------------- */
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      /** Always builds YYYY-MM-DD in the user's LOCAL timezone (avoids UTC offset shifts) */
+      function toLocalDateStr(dateObj) {
+        return `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}`;
+      }
+
+      function parseLocalDate(dateStr) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function getCurrentTimeStr() {
+        const now = new Date();
+        return `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+      }
+
+      function formatTime12h(timeStr) {
+        if (!timeStr || !timeStr.includes(':')) return '';
+        const [hRaw, m] = timeStr.split(':').map(Number);
+        const suffix = hRaw >= 12 ? 'PM' : 'AM';
+        const h = hRaw % 12 || 12;
+        return `${h}:${pad2(m)} ${suffix}`;
+      }
+
+      function getCurrencyMeta() {
+        return CURRENCIES[state.settings.currency] || CURRENCIES.PHP;
+      }
+
+      /** Formats currency nicely; when compact=true drops .00 on exact integers for preset buttons */
+      function formatMoney(amount, compact = false) {
+        const meta = getCurrencyMeta();
+        const num = Number(amount) || 0;
+        const isWhole = Math.abs(num - Math.round(num)) < 0.001;
+        const frac = meta.decimals === 0 || (compact && isWhole) ? 0 : meta.decimals;
+        const formatted = num.toLocaleString('en-US', {
+          minimumFractionDigits: frac,
+          maximumFractionDigits: frac,
+        });
+        return `${meta.symbol}${formatted}`;
+      }
+
+      /** Computes [startDate, endDate] for a week shifted by weekOffset */
+      function getWeekBounds(weekOffset) {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const dayOfWeek = today.getDay(); // 0 (Sun) - 6 (Sat)
+        const startDay = state.settings.weekStartsOn; // 1 or 0
+        const diffToStart = (dayOfWeek - startDay + 7) % 7;
+        const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - diffToStart + weekOffset * 7);
+        const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+        return { start, end };
+      }
+
+      function getWeekDateStrings(weekOffset) {
+        const { start } = getWeekBounds(weekOffset);
+        const days = [];
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+          days.push(toLocalDateStr(d));
+        }
+        return days;
+      }
+
+      function formatShortDate(dateObj) {
+        return dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      }
+
+      function formatDayHeading(dateStr) {
+        const todayStr = toLocalDateStr(new Date());
+        const now = new Date();
+        const yestStr = toLocalDateStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+        const d = parseLocalDate(dateStr);
+        const label = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        if (dateStr === todayStr) return `Today · ${label}`;
+        if (dateStr === yestStr) return `Yesterday · ${label}`;
+        return label;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function makeId(prefix = 'exp') {
+        return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      /* ---------------------------------------------------------------
+       * SUBTLE TACTILE SOUND (Tone.js with graceful silent fallback)
+       * --------------------------------------------------------------- */
+      let tapSynth = null;
+      function playTapSound(kind = 'log') {
+        if (!state.settings.soundEnabled) return;
+        try {
+          if (typeof Tone === 'undefined') return;
+          if (Tone.context.state !== 'running') {
+            Tone.start().catch(() => {});
+          }
+          if (!tapSynth) {
+            tapSynth = new Tone.Synth({
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.004, decay: 0.09, sustain: 0, release: 0.06 },
+              volume: -18,
+            }).toDestination();
+          }
+          if (kind === 'delete') {
+            tapSynth.triggerAttackRelease('C4', '0.07');
+          } else {
+            tapSynth.triggerAttackRelease('E5', '0.06');
+          }
+        } catch (err) {
+          // Audio blocked or unavailable — silently ignore
+        }
+      }
+
+      /* ---------------------------------------------------------------
+       * PERSISTENCE (localStorage with full error guards)
+       * --------------------------------------------------------------- */
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            // Fresh visitor: seed modest realistic data so charts/export shine immediately
+            state.entries = buildSampleEntries();
+            state.presets = getDefaultPresets('PHP');
+            // Respect system dark mode preference on first visit
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+              state.settings.darkMode = true;
+            }
+            saveState();
+            return;
+          }
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.entries)) state.entries = parsed.entries;
+          if (Array.isArray(parsed.presets) && parsed.presets.length > 0) state.presets = parsed.presets;
+          if (parsed.settings && typeof parsed.settings === 'object') {
+            state.settings = { ...state.settings, ...parsed.settings };
+          }
+        } catch (err) {
+          console.warn('Could not read saved data:', err);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast('Storage full — please export a backup.', null);
+        }
+      }
+
+      function applyTheme() {
+        const isDark = !!state.settings.darkMode;
+        document.documentElement.classList.toggle('dark', isDark);
+        // Keep mobile browser address bar matched to active theme
+        const metaTheme = document.getElementById('metaThemeColor');
+        if (metaTheme) metaTheme.setAttribute('content', isDark ? '#09090B' : '#FAF9F6');
+      }
+
+      /** Updates the compact offline header badge and Settings status text */
+      function updateNetworkStatus() {
+        const isOnline = navigator.onLine !== false;
+        const badge = document.getElementById('offlineBadge');
+        const statusText = document.getElementById('offlineStatusText');
+        if (badge) badge.classList.toggle('hidden', isOnline);
+        if (!statusText) return;
+
+        if (!isOnline && ui.swReady) {
+          statusText.textContent = 'Offline mode active · Saved locally';
+        } else if (!isOnline) {
+          statusText.textContent = 'Offline · Add sw.js for offline relaunches';
+        } else if (ui.swReady) {
+          statusText.textContent = 'Online · Offline-ready (Service Worker active)';
+        } else if (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+          statusText.textContent = 'Online · Deploy sw.js from DEPLOY.md for full offline use';
+        } else {
+          statusText.textContent = 'Local preview mode · Host over HTTPS to install as PWA';
+        }
+      }
+
+      /** Links ./manifest.json when deployed on HTTPS/localhost, else falls back to an inline Blob manifest */
+      function attachWebAppManifest() {
+        if (document.querySelector('link[rel="manifest"]')) return;
+        const attachInlineManifest = () => {
+          try {
+            if (!window.URL || !window.Blob) return;
+            const iconSvg =
+              "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230F766E'/%3E%3Cpath d='M96 192a40 40 0 0 1 40-40h240a40 40 0 0 1 40 40v24a40 40 0 0 0 0 80v24a40 40 0 0 1-40 40H136a40 40 0 0 1-40-40v-24a40 40 0 0 0 0-80v-24z' fill='none' stroke='%23ffffff' stroke-width='30' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M280 152v208' stroke='%23ffffff' stroke-width='26' stroke-dasharray='32 38' stroke-linecap='round'/%3E%3C/svg%3E";
+            const manifest = {
+              name: 'PocketFare — Commute & Local Fare Tracker',
+              short_name: 'PocketFare',
+              description: 'One-tap daily transit fares, coffee runs, and small cash expense tracker.',
+              start_url: location.protocol.startsWith('http') ? location.pathname : './',
+              scope: './',
+              display: 'standalone',
+              orientation: 'portrait',
+              background_color: '#FAF9F6',
+              theme_color: state.settings.darkMode ? '#09090B' : '#FAF9F6',
+              icons: [
+                { src: iconSvg, sizes: '192x192 512x512', type: 'image/svg+xml', purpose: 'any maskable' },
+              ],
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = URL.createObjectURL(blob);
+            document.head.appendChild(link);
+          } catch (err) {
+            // Non-critical — silently continue if Blob manifests are restricted
+          }
+        };
+
+        const canProbeStatic =
+          location.protocol === 'https:' ||
+          location.hostname === 'localhost' ||
+          location.hostname === '127.0.0.1';
+
+        if (!canProbeStatic) {
+          attachInlineManifest();
+          return;
+        }
+
+        // Prefer a real static manifest.json when hosted alongside index.html (enables full Chrome WebAPK install)
+        fetch('./manifest.json', { method: 'HEAD', cache: 'no-store' })
+          .then((res) => {
+            const type = res.headers.get('content-type') || '';
+            if (res.ok && !type.includes('text/html')) {
+              const link = document.createElement('link');
+              link.rel = 'manifest';
+              link.href = './manifest.json';
+              document.head.appendChild(link);
+            } else {
+              attachInlineManifest();
+            }
+          })
+          .catch(() => attachInlineManifest());
+      }
+
+      /** Safely registers ./sw.js when deployed on HTTPS/localhost alongside sw.js */
+      function registerServiceWorker() {
+        const isSecureHost =
+          location.protocol === 'https:' ||
+          location.hostname === 'localhost' ||
+          location.hostname === '127.0.0.1';
+
+        if (!('serviceWorker' in navigator) || !isSecureHost) {
+          updateNetworkStatus();
+          return;
+        }
+
+        fetch('./sw.js', { method: 'HEAD', cache: 'no-store' })
+          .then((res) => {
+            const type = res.headers.get('content-type') || '';
+            if (!res.ok || !/javascript/i.test(type)) {
+              return null;
+            }
+            return navigator.serviceWorker.register('./sw.js', { scope: './' });
+          })
+          .then((reg) => {
+            if (!reg) return;
+            ui.swReady = true;
+            updateNetworkStatus();
+          })
+          .catch(() => {
+            updateNetworkStatus();
+          });
+      }
+
+      /* ---------------------------------------------------------------
+       * DATA MUTATION ACTIONS
+       * --------------------------------------------------------------- */
+      function getTargetLogDate() {
+        if (ui.selectedDay) return ui.selectedDay;
+        const todayStr = toLocalDateStr(new Date());
+        if (ui.weekOffset === 0) return todayStr;
+        const days = getWeekDateStrings(ui.weekOffset);
+        return days[days.length - 1];
+      }
+
+      function addExpense(entryData, showUndo = true) {
+        const entry = {
+          id: makeId('exp'),
+          label: entryData.label.trim().slice(0, 40) || 'Expense',
+          amount: Math.max(0.01, Number(entryData.amount) || 0),
+          category: CATEGORIES[entryData.category] ? entryData.category : 'other',
+          payment: PAYMENTS.includes(entryData.payment) ? entryData.payment : 'Cash',
+          note: (entryData.note || '').trim().slice(0, 80),
+          date: entryData.date || getTargetLogDate(),
+          time: entryData.time || getCurrentTimeStr(),
+          isSample: false,
+          createdAt: Date.now(),
+        };
+
+        state.entries.unshift(entry);
+        saveState();
+        playTapSound('log');
+        renderAll();
+
+        if (showUndo) {
+          showToast(`Logged ${entry.label} · ${formatMoney(entry.amount, true)}`, () => {
+            state.entries = state.entries.filter((e) => e.id !== entry.id);
+            saveState();
+            renderAll();
+            showToast('Entry undone', null);
+          });
+        }
+        return entry;
+      }
+
+      function updateExpense(id, updates) {
+        const idx = state.entries.findIndex((e) => e.id === id);
+        if (idx === -1) return;
+        state.entries[idx] = {
+          ...state.entries[idx],
+          label: updates.label.trim().slice(0, 40) || 'Expense',
+          amount: Math.max(0.01, Number(updates.amount) || 0),
+          category: CATEGORIES[updates.category] ? updates.category : 'other',
+          payment: PAYMENTS.includes(updates.payment) ? updates.payment : 'Cash',
+          note: (updates.note || '').trim().slice(0, 80),
+          date: updates.date,
+          time: updates.time,
+          isSample: false,
+        };
+        saveState();
+        renderAll();
+        showToast('Changes saved', null);
+      }
+
+      function deleteExpense(id) {
+        const target = state.entries.find((e) => e.id === id);
+        if (!target) return;
+        state.entries = state.entries.filter((e) => e.id !== id);
+        saveState();
+        playTapSound('delete');
+        renderAll();
+        showToast(`Removed ${target.label}`, () => {
+          state.entries.unshift(target);
+          saveState();
+          renderAll();
+        });
+      }
+
+      /* ---------------------------------------------------------------
+       * RENDERING: WEEKLY SUMMARY, CHART & BREAKDOWN
+       * --------------------------------------------------------------- */
+      function renderWeeklySummary() {
+        const { start, end } = getWeekBounds(ui.weekOffset);
+        const weekDates = getWeekDateStrings(ui.weekOffset);
+        const prevWeekDates = getWeekDateStrings(ui.weekOffset - 1);
+        const weekSet = new Set(weekDates);
+        const prevSet = new Set(prevWeekDates);
+        const todayStr = toLocalDateStr(new Date());
+
+        // Header date label
+        const rangeLabel = document.getElementById('weekRangeLabel');
+        if (ui.weekOffset === 0) {
+          rangeLabel.textContent = `${formatShortDate(start)} – ${formatShortDate(end)}`;
+        } else {
+          const sameYear = start.getFullYear() === new Date().getFullYear();
+          rangeLabel.textContent = sameYear
+            ? `${formatShortDate(start)} – ${formatShortDate(end)}`
+            : `${formatShortDate(start)} – ${formatShortDate(end)}, ${end.getFullYear()}`;
+        }
+
+        document.getElementById('btnNextWeek').disabled = ui.weekOffset >= 0;
+        document.getElementById('btnJumpToday').classList.toggle('hidden', ui.weekOffset === 0);
+
+        // Compute week totals
+        const weekEntries = state.entries.filter((e) => weekSet.has(e.date));
+        const prevEntries = state.entries.filter((e) => prevSet.has(e.date));
+        const total = weekEntries.reduce((sum, e) => sum + Number(e.amount), 0);
+        const prevTotal = prevEntries.reduce((sum, e) => sum + Number(e.amount), 0);
+
+        document.getElementById('weeklyTotalValue').textContent = formatMoney(total);
+        document.getElementById('weeklyCountLabel').textContent =
+          `${weekEntries.length} ${weekEntries.length === 1 ? 'entry' : 'entries'}`;
+
+        // Daily average counts elapsed days in current week, or 7 for past weeks
+        const daysElapsed =
+          ui.weekOffset === 0
+            ? Math.max(1, weekDates.indexOf(todayStr) + 1)
+            : 7;
+        document.getElementById('weeklyAvgLabel').textContent = `${formatMoney(total / daysElapsed, true)}/day avg`;
+
+        // Week-over-week comparison badge
+        const deltaBadge = document.getElementById('weekDeltaBadge');
+        deltaBadge.classList.toggle('hidden', ui.weekOffset !== 0);
+        if (ui.weekOffset === 0) {
+          if (prevTotal > 0) {
+            const pct = Math.round(((total - prevTotal) / prevTotal) * 100);
+            if (pct === 0) {
+              deltaBadge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-paper-100 dark:bg-zinc-800 text-ink-500 dark:text-zinc-400 tabular';
+              deltaBadge.textContent = 'Same as last wk';
+            } else if (pct < 0) {
+              deltaBadge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 tabular';
+              deltaBadge.textContent = `↓ ${Math.abs(pct)}% vs last wk`;
+            } else {
+              deltaBadge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 tabular';
+              deltaBadge.textContent = `↑ ${pct}% vs last wk`;
+            }
+          } else {
+            deltaBadge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-paper-100 dark:bg-zinc-800 text-ink-500 dark:text-zinc-400 tabular';
+            deltaBadge.textContent = 'This week';
+          }
+        }
+
+        // Optional Weekly Budget Cap Progress Bar
+        const budget = Number(state.settings.weeklyBudget) || 0;
+        const budgetWrap = document.getElementById('budgetBarWrap');
+        if (budget > 0) {
+          budgetWrap.classList.remove('hidden');
+          const pctRaw = (total / budget) * 100;
+          const pctWidth = Math.min(100, pctRaw);
+          const remaining = budget - total;
+          const fill = document.getElementById('budgetFill');
+          fill.style.width = `${pctWidth}%`;
+
+          if (remaining < 0) {
+            fill.className = 'h-full rounded-full bg-rose-500 transition-all duration-500 ease-out';
+            document.getElementById('budgetLeftLabel').textContent = `${formatMoney(Math.abs(remaining), true)} over ${formatMoney(budget, true)} cap`;
+          } else if (pctRaw >= 80) {
+            fill.className = 'h-full rounded-full bg-amber-500 transition-all duration-500 ease-out';
+            document.getElementById('budgetLeftLabel').textContent = `${formatMoney(remaining, true)} left of ${formatMoney(budget, true)}`;
+          } else {
+            fill.className = 'h-full rounded-full bg-brand-600 dark:bg-emerald-500 transition-all duration-500 ease-out';
+            document.getElementById('budgetLeftLabel').textContent = `${formatMoney(remaining, true)} left of ${formatMoney(budget, true)}`;
+          }
+          document.getElementById('budgetPctLabel').textContent = `${Math.round(pctRaw)}%`;
+        } else {
+          budgetWrap.classList.add('hidden');
+        }
+
+        // 7-Day Interactive Spend Bar Chart
+        const dayTotals = weekDates.map((dStr) => {
+          const sum = weekEntries
+            .filter((e) => e.date === dStr)
+            .reduce((acc, e) => acc + Number(e.amount), 0);
+          return { dateStr: dStr, total: sum };
+        });
+        const maxDay = Math.max(1, ...dayTotals.map((d) => d.total));
+
+        document.getElementById('btnClearDayFilter').classList.toggle('hidden', !ui.selectedDay);
+
+        const chartEl = document.getElementById('weeklyChart');
+        chartEl.innerHTML = dayTotals
+          .map(({ dateStr, total: dTotal }) => {
+            const dObj = parseLocalDate(dateStr);
+            const weekday = dObj.toLocaleDateString('en-US', { weekday: 'narrow' });
+            const isToday = dateStr === todayStr;
+            const isSelected = dateStr === ui.selectedDay;
+            const isFuture = dateStr > todayStr;
+            const pct = dTotal > 0 ? Math.max(12, Math.round((dTotal / maxDay) * 100)) : 5;
+
+            const barColor = isSelected
+              ? 'bg-ink-900 dark:bg-white'
+              : dTotal === 0
+              ? 'bg-paper-200/80 dark:bg-zinc-800'
+              : isToday
+              ? 'bg-brand-600 dark:bg-emerald-500'
+              : 'bg-brand-600/35 hover:bg-brand-600/60 dark:bg-emerald-500/35 dark:hover:bg-emerald-500/60';
+
+            const miniAmount =
+              dTotal > 0
+                ? dTotal >= 1000
+                  ? `${(dTotal / 1000).toFixed(1).replace(/\.0$/, '')}k`
+                  : `${Math.round(dTotal)}`
+                : '';
+
+            return `
+              <button
+                type="button"
+                data-day="${dateStr}"
+                class="day-bar-btn tap-btn group flex flex-col items-center justify-end h-full gap-1 focus:outline-none ${isFuture && dTotal === 0 ? 'opacity-45' : ''}"
+                title="${formatDayHeading(dateStr)}: ${formatMoney(dTotal)}"
+              >
+                <span class="text-[9.5px] font-semibold tabular leading-none ${isSelected ? 'text-ink-900 dark:text-white' : 'text-ink-400 dark:text-zinc-500 group-hover:text-ink-700 dark:group-hover:text-zinc-300'} h-3 flex items-center">
+                  ${miniAmount}
+                </span>
+                <div class="w-full max-w-[34px] flex-1 flex items-end">
+                  <div
+                    class="w-full rounded-lg transition-all duration-300 ${barColor} ${isSelected ? 'ring-2 ring-offset-2 ring-ink-900/20 dark:ring-white/20 dark:ring-offset-zinc-900' : ''}"
+                    style="height: ${pct}%"
+                  ></div>
+                </div>
+                <span class="text-[10.5px] leading-none mt-0.5 ${
+                  isSelected
+                    ? 'font-extrabold text-ink-900 dark:text-white'
+                    : isToday
+                    ? 'font-bold text-brand-700 dark:text-emerald-400'
+                    : 'font-medium text-ink-400 dark:text-zinc-500'
+                }">
+                  ${weekday}
+                </span>
+              </button>
+            `;
+          })
+          .join('');
+
+        // Bind chart bar tap handlers
+        chartEl.querySelectorAll('.day-bar-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const clickedDay = btn.getAttribute('data-day');
+            ui.selectedDay = ui.selectedDay === clickedDay ? null : clickedDay;
+            renderAll();
+          });
+        });
+
+        // Category Breakdown Pills
+        const catTotals = {};
+        weekEntries.forEach((e) => {
+          catTotals[e.category] = (catTotals[e.category] || 0) + Number(e.amount);
+        });
+        const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+        const stripEl = document.getElementById('categoryBreakdownStrip');
+
+        if (sortedCats.length === 0) {
+          stripEl.innerHTML = `<span class="text-[11px] text-ink-400 dark:text-zinc-500">No spending logged in this week yet.</span>`;
+        } else {
+          stripEl.innerHTML = sortedCats
+            .map(([catId, amount]) => {
+              const cat = CATEGORIES[catId] || CATEGORIES.other;
+              return `
+                <button
+                  type="button"
+                  data-filter="${catId}"
+                  class="cat-chip-btn tap-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-paper-100 hover:bg-paper-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-[11px] font-medium text-ink-700 dark:text-zinc-300 transition-colors tabular"
+                >
+                  <span class="w-2 h-2 rounded-full ${cat.dotClass}"></span>
+                  <span>${cat.label}</span>
+                  <span class="font-bold text-ink-900 dark:text-white">${formatMoney(amount, true)}</span>
+                </button>
+              `;
+            })
+            .join('');
+
+          stripEl.querySelectorAll('.cat-chip-btn').forEach((chip) => {
+            chip.addEventListener('click', () => {
+              const f = chip.getAttribute('data-filter');
+              ui.filterCategory = ui.filterCategory === f ? 'all' : f;
+              renderCategoryFilters();
+              renderExpenseLog();
+            });
+          });
+        }
+      }
+
+      /* ---------------------------------------------------------------
+       * RENDERING: ONE-TAP QUICK LOG PRESET BUTTONS
+       * --------------------------------------------------------------- */
+      function renderPresets() {
+        const grid = document.getElementById('presetGrid');
+        const targetDate = getTargetLogDate();
+        const todayStr = toLocalDateStr(new Date());
+
+        const notice = document.getElementById('pastDateNotice');
+        const noticeText = document.getElementById('pastDateNoticeText');
+        if (targetDate !== todayStr) {
+          notice.classList.remove('hidden');
+          noticeText.textContent = `New taps log to ${formatDayHeading(targetDate)}`;
+        } else {
+          notice.classList.add('hidden');
+        }
+
+        if (state.presets.length === 0) {
+          grid.innerHTML = `
+            <div class="col-span-full text-center py-5 rounded-2xl border border-dashed border-paper-300 dark:border-zinc-700">
+              <p class="text-xs text-ink-400 dark:text-zinc-500 mb-2">No one-tap buttons yet.</p>
+              <button type="button" id="btnQuickSeedPresets" class="text-xs font-semibold text-brand-600 dark:text-emerald-400 hover:underline">
+                Load default presets
+              </button>
+            </div>
+          `;
+          document.getElementById('btnQuickSeedPresets')?.addEventListener('click', () => {
+            state.presets = getDefaultPresets(state.settings.currency);
+            saveState();
+            renderPresets();
+          });
+          return;
+        }
+
+        grid.innerHTML = state.presets
+          .map((preset) => {
+            const cat = CATEGORIES[preset.category] || CATEGORIES.other;
+            const iconSvg = (preset.iconKey && PRESET_ICON_MAP[preset.iconKey]) || cat.icon;
+            return `
+              <button
+                type="button"
+                data-preset-id="${escapeHtml(preset.id)}"
+                class="preset-tap-btn tap-btn flex items-center gap-2.5 p-3 rounded-2xl bg-paper-50 hover:bg-paper-100 dark:bg-zinc-800/75 dark:hover:bg-zinc-800 border border-paper-200/80 dark:border-zinc-700/70 shadow-tap text-left transition-all hover:border-brand-600/35 dark:hover:border-emerald-500/40 active:scale-95"
+              >
+                <div class="w-9 h-9 rounded-xl ${cat.badgeClass} flex items-center justify-center shrink-0">
+                  ${iconSvg}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-semibold text-ink-900 dark:text-zinc-100 truncate leading-tight">
+                    ${escapeHtml(preset.label)}
+                  </div>
+                  <div class="text-[13px] font-extrabold tabular text-brand-700 dark:text-emerald-400 leading-tight mt-0.5">
+                    ${formatMoney(preset.amount, true)}
+                  </div>
+                </div>
+              </button>
+            `;
+          })
+          .join('');
+
+        grid.querySelectorAll('.preset-tap-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-preset-id');
+            const preset = state.presets.find((p) => p.id === id);
+            if (!preset) return;
+            // Subtle tactile pulse animation
+            btn.classList.remove('animate-tap');
+            void btn.offsetWidth;
+            btn.classList.add('animate-tap');
+
+            addExpense({
+              label: preset.label,
+              amount: preset.amount,
+              category: preset.category,
+              payment: preset.payment || 'Cash',
+              date: getTargetLogDate(),
+              time: getCurrentTimeStr(),
+              note: '',
+            });
+          });
+        });
+      }
+
+      /* ---------------------------------------------------------------
+       * RENDERING: CATEGORY FILTER STRIP & GROUPED EXPENSE FEED
+       * --------------------------------------------------------------- */
+      function renderCategoryFilters() {
+        const container = document.getElementById('categoryFilterRow');
+        const options = [{ id: 'all', label: 'All' }, ...Object.values(CATEGORIES)];
+        container.innerHTML = options
+          .map((opt) => {
+            const active = ui.filterCategory === opt.id;
+            return `
+              <button
+                type="button"
+                data-cat="${opt.id}"
+                class="filter-pill tap-btn shrink-0 px-3 py-1.5 rounded-full text-[11.5px] font-semibold transition-colors ${
+                  active
+                    ? 'bg-ink-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
+                    : 'bg-paper-100 text-ink-500 hover:bg-paper-200 hover:text-ink-900 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200'
+                }"
+              >
+                ${opt.label}
+              </button>
+            `;
+          })
+          .join('');
+
+        container.querySelectorAll('.filter-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            ui.filterCategory = btn.getAttribute('data-cat');
+            renderCategoryFilters();
+            renderExpenseLog();
+          });
+        });
+      }
+
+      function renderExpenseLog() {
+        const container = document.getElementById('expenseLogContainer');
+        const scopeBadge = document.getElementById('logScopeBadge');
+        const weekSet = new Set(getWeekDateStrings(ui.weekOffset));
+
+        // Update scope badge label
+        if (ui.selectedDay) {
+          scopeBadge.textContent = formatDayHeading(ui.selectedDay).replace(/ · .*$/, '') === 'Today'
+            ? 'Today'
+            : parseLocalDate(ui.selectedDay).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        } else if (ui.weekOffset === 0) {
+          scopeBadge.textContent = 'This week';
+        } else if (ui.weekOffset === -1) {
+          scopeBadge.textContent = 'Last week';
+        } else {
+          const { start, end } = getWeekBounds(ui.weekOffset);
+          scopeBadge.textContent = `${formatShortDate(start)}–${formatShortDate(end)}`;
+        }
+
+        const q = ui.searchQuery.trim().toLowerCase();
+        const filtered = state.entries
+          .filter((e) => {
+            if (ui.selectedDay) {
+              if (e.date !== ui.selectedDay) return false;
+            } else if (!weekSet.has(e.date)) {
+              return false;
+            }
+            if (ui.filterCategory !== 'all' && e.category !== ui.filterCategory) return false;
+            if (q) {
+              const hay = `${e.label} ${e.note} ${e.payment} ${e.category}`.toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => {
+            if (a.date !== b.date) return b.date.localeCompare(a.date);
+            if (a.time !== b.time) return (b.time || '').localeCompare(a.time || '');
+            return (b.createdAt || 0) - (a.createdAt || 0);
+          });
+
+        // Show subtle footer if sample entries still exist
+        const hasSamples = state.entries.some((e) => e.isSample);
+        document.getElementById('sampleDataFooter').classList.toggle('hidden', !hasSamples);
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="px-6 py-14 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-paper-100 dark:bg-zinc-800 text-ink-400 dark:text-zinc-500 flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/>
+                  <path d="M8 7h8M8 11h8M8 15h5"/>
+                </svg>
+              </div>
+              <p class="text-sm font-semibold text-ink-700 dark:text-zinc-300">No entries here yet</p>
+              <p class="text-xs text-ink-400 dark:text-zinc-500 mt-1 max-w-xs mx-auto">
+                ${q || ui.filterCategory !== 'all' || ui.selectedDay
+                  ? 'Try clearing your search or day filter to see more fares.'
+                  : 'Tap any quick button to log a fare, coffee, or small cash expense in one second.'}
+              </p>
+              ${q || ui.filterCategory !== 'all' || ui.selectedDay
+                ? `<button type="button" id="btnResetFilters" class="mt-3 px-3.5 py-1.5 rounded-xl bg-paper-100 dark:bg-zinc-800 text-xs font-semibold text-ink-800 dark:text-zinc-200 hover:bg-paper-200 dark:hover:bg-zinc-700">Reset filters</button>`
+                : ''}
+            </div>
+          `;
+          document.getElementById('btnResetFilters')?.addEventListener('click', () => {
+            ui.searchQuery = '';
+            ui.filterCategory = 'all';
+            ui.selectedDay = null;
+            document.getElementById('searchInput').value = '';
+            renderAll();
+          });
+          return;
+        }
+
+        // Group filtered entries by date string
+        const groups = {};
+        filtered.forEach((e) => {
+          if (!groups[e.date]) groups[e.date] = [];
+          groups[e.date].push(e);
+        });
+
+        const dateKeys = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+
+        container.innerHTML = dateKeys
+          .map((dateStr) => {
+            const items = groups[dateStr];
+            const subtotal = items.reduce((s, e) => s + Number(e.amount), 0);
+            const rowsHtml = items
+              .map((entry) => {
+                const cat = CATEGORIES[entry.category] || CATEGORIES.other;
+                return `
+                  <button
+                    type="button"
+                    data-entry-id="${escapeHtml(entry.id)}"
+                    class="entry-row tap-btn w-full flex items-center gap-3 px-4 sm:px-5 py-3.5 hover:bg-paper-50 dark:hover:bg-zinc-800/50 transition-colors text-left"
+                  >
+                    <div class="w-10 h-10 rounded-xl ${cat.badgeClass} flex items-center justify-center shrink-0">
+                      ${cat.icon}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-[13.5px] font-semibold text-ink-900 dark:text-zinc-100 truncate">
+                          ${escapeHtml(entry.label)}
+                        </span>
+                      </div>
+                      <div class="flex items-center gap-1.5 text-[11px] text-ink-400 dark:text-zinc-500 mt-0.5 truncate">
+                        <span class="tabular shrink-0">${formatTime12h(entry.time)}</span>
+                        <span>·</span>
+                        <span class="shrink-0">${escapeHtml(entry.payment || 'Cash')}</span>
+                        ${entry.note ? `<span>·</span><span class="truncate text-ink-500 dark:text-zinc-400">${escapeHtml(entry.note)}</span>` : ''}
+                      </div>
+                    </div>
+                    <div class="text-right shrink-0 pl-2">
+                      <div class="text-[14px] font-bold tabular text-ink-900 dark:text-white">
+                        ${formatMoney(entry.amount)}
+                      </div>
+                    </div>
+                  </button>
+                `;
+              })
+              .join('');
+
+            return `
+              <div>
+                <div class="px-4 sm:px-5 py-2 bg-paper-50/90 dark:bg-zinc-800/40 flex items-center justify-between text-[11px] font-semibold text-ink-500 dark:text-zinc-400">
+                  <span>${formatDayHeading(dateStr)}</span>
+                  <span class="tabular text-ink-700 dark:text-zinc-300">${formatMoney(subtotal)}</span>
+                </div>
+                <div class="divide-y divide-paper-100/80 dark:divide-zinc-800/60">
+                  ${rowsHtml}
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        // Bind row taps to edit sheet
+        container.querySelectorAll('.entry-row').forEach((row) => {
+          row.addEventListener('click', () => {
+            const id = row.getAttribute('data-entry-id');
+            const entry = state.entries.find((e) => e.id === id);
+            if (entry) openExpenseModal(entry);
+          });
+        });
+      }
+
+      /* ---------------------------------------------------------------
+       * RENDERING: CUSTOM ADD / EDIT EXPENSE MODAL
+       * --------------------------------------------------------------- */
+      function renderExpenseModalPickers() {
+        const catWrap = document.getElementById('expCategoryPicker');
+        catWrap.innerHTML = Object.values(CATEGORIES)
+          .map((cat) => {
+            const active = ui.selectedModalCategory === cat.id;
+            return `
+              <button
+                type="button"
+                data-cat="${cat.id}"
+                class="modal-cat-btn tap-btn flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs font-semibold border transition-colors ${
+                  active
+                    ? 'bg-ink-900 text-white border-ink-900 dark:bg-zinc-100 dark:text-zinc-900 dark:border-zinc-100'
+                    : 'bg-paper-50 text-ink-600 border-paper-200 hover:bg-paper-100 dark:bg-zinc-800/70 dark:text-zinc-300 dark:border-zinc-700'
+                }"
+              >
+                <span class="w-2 h-2 rounded-full ${cat.dotClass}"></span>
+                <span class="truncate">${cat.label}</span>
+              </button>
+            `;
+          })
+          .join('');
+
+        catWrap.querySelectorAll('.modal-cat-btn').forEach((b) => {
+          b.addEventListener('click', () => {
+            ui.selectedModalCategory = b.getAttribute('data-cat');
+            renderExpenseModalPickers();
+          });
+        });
+
+        const payWrap = document.getElementById('expPaymentPicker');
+        payWrap.innerHTML = PAYMENTS.map((p) => {
+          const active = ui.selectedModalPayment === p;
+          return `
+            <button
+              type="button"
+              data-pay="${p}"
+              class="modal-pay-btn tap-btn py-2 rounded-xl text-xs font-semibold border transition-colors ${
+                active
+                  ? 'bg-brand-50 text-brand-800 border-brand-600/40 dark:bg-emerald-950/70 dark:text-emerald-300 dark:border-emerald-500/50'
+                  : 'bg-paper-50 text-ink-600 border-paper-200 hover:bg-paper-100 dark:bg-zinc-800/70 dark:text-zinc-300 dark:border-zinc-700'
+              }"
+            >
+              ${p}
+            </button>
+          `;
+        }).join('');
+
+        payWrap.querySelectorAll('.modal-pay-btn').forEach((b) => {
+          b.addEventListener('click', () => {
+            ui.selectedModalPayment = b.getAttribute('data-pay');
+            renderExpenseModalPickers();
+          });
+        });
+      }
+
+      function renderAmountBumps() {
+        const meta = getCurrencyMeta();
+        document.getElementById('expCurrencyPrefix').textContent = meta.symbol;
+        const wrap = document.getElementById('amountBumpChips');
+        wrap.innerHTML = meta.bumps
+          .map(
+            (val) => `
+              <button
+                type="button"
+                data-bump="${val}"
+                class="bump-btn tap-btn px-2.5 py-1 rounded-lg bg-paper-100 hover:bg-paper-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-[11px] font-semibold tabular text-ink-700 dark:text-zinc-300"
+              >
+                +${meta.symbol}${val}
+              </button>
+            `
+          )
+          .join('');
+        wrap.querySelectorAll('.bump-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const amtEl = document.getElementById('expAmount');
+            const current = parseFloat(amtEl.value) || 0;
+            const next = current + Number(btn.getAttribute('data-bump'));
+            amtEl.value = meta.decimals === 0 ? Math.round(next) : next.toFixed(2).replace(/\.00$/, '');
+          });
+        });
+      }
+
+      function openExpenseModal(existingEntry = null) {
+        const form = document.getElementById('expenseForm');
+        form.reset();
+        document.getElementById('expFormError').classList.add('hidden');
+        renderAmountBumps();
+
+        const isEdit = !!existingEntry;
+        document.getElementById('expenseModalTitle').textContent = isEdit ? 'Edit Expense' : 'Add Expense';
+        document.getElementById('expId').value = isEdit ? existingEntry.id : '';
+        document.getElementById('expAmount').value = isEdit ? existingEntry.amount : '';
+        document.getElementById('expLabel').value = isEdit ? existingEntry.label : '';
+        document.getElementById('expDate').value = isEdit ? existingEntry.date : getTargetLogDate();
+        document.getElementById('expTime').value = isEdit ? existingEntry.time || getCurrentTimeStr() : getCurrentTimeStr();
+        document.getElementById('expNote').value = isEdit ? existingEntry.note || '' : '';
+
+        ui.selectedModalCategory = isEdit ? existingEntry.category : 'transit';
+        ui.selectedModalPayment = isEdit ? existingEntry.payment || 'Cash' : 'Cash';
+        renderExpenseModalPickers();
+
+        document.getElementById('saveAsPresetWrap').classList.toggle('hidden', isEdit);
+        document.getElementById('btnDeleteExpense').classList.toggle('hidden', !isEdit);
+        document.getElementById('btnDuplicateExpense').classList.toggle('hidden', !isEdit);
+
+        openModal('modalExpense');
+        setTimeout(() => document.getElementById('expAmount').focus(), 120);
+      }
+
+      /* ---------------------------------------------------------------
+       * RENDERING: PRESET MANAGER MODAL
+       * --------------------------------------------------------------- */
+      function renderPresetManager() {
+        const listEl = document.getElementById('presetManagerList');
+        if (state.presets.length === 0) {
+          listEl.innerHTML = `<p class="text-xs text-ink-400 dark:text-zinc-500 text-center py-4">No presets yet. Add one below!</p>`;
+          return;
+        }
+
+        listEl.innerHTML = state.presets
+          .map((preset, idx) => {
+            const cat = CATEGORIES[preset.category] || CATEGORIES.other;
+            return `
+              <div class="flex items-center gap-2.5 p-2.5 rounded-2xl bg-paper-50 dark:bg-zinc-800/60 border border-paper-200/70 dark:border-zinc-700/60">
+                <div class="w-8 h-8 rounded-xl ${cat.badgeClass} flex items-center justify-center shrink-0">
+                  ${(preset.iconKey && PRESET_ICON_MAP[preset.iconKey]) || cat.icon}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold text-ink-900 dark:text-white truncate">${escapeHtml(preset.label)}</div>
+                  <div class="text-[11px] text-ink-500 dark:text-zinc-400 tabular">
+                    ${formatMoney(preset.amount, true)} · ${cat.label} · ${escapeHtml(preset.payment || 'Cash')}
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    data-move="${idx}"
+                    data-dir="-1"
+                    ${idx === 0 ? 'disabled' : ''}
+                    class="preset-move-btn tap-btn p-1.5 rounded-lg text-ink-400 hover:bg-paper-200 dark:hover:bg-zinc-700 disabled:opacity-25"
+                    aria-label="Move up"
+                  >
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m18 15-6-6-6 6"/></svg>
+                  </button>
+                  <button
+                    type="button"
+                    data-move="${idx}"
+                    data-dir="1"
+                    ${idx === state.presets.length - 1 ? 'disabled' : ''}
+                    class="preset-move-btn tap-btn p-1.5 rounded-lg text-ink-400 hover:bg-paper-200 dark:hover:bg-zinc-700 disabled:opacity-25"
+                    aria-label="Move down"
+                  >
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  <button
+                    type="button"
+                    data-del-preset="${escapeHtml(preset.id)}"
+                    class="preset-del-btn tap-btn p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50"
+                    aria-label="Delete preset"
+                  >
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        listEl.querySelectorAll('.preset-move-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-move'));
+            const dir = Number(btn.getAttribute('data-dir'));
+            const target = idx + dir;
+            if (target < 0 || target >= state.presets.length) return;
+            const copy = [...state.presets];
+            [copy[idx], copy[target]] = [copy[target], copy[idx]];
+            state.presets = copy;
+            saveState();
+            renderPresetManager();
+            renderPresets();
+          });
+        });
+
+        listEl.querySelectorAll('.preset-del-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-preset');
+            state.presets = state.presets.filter((p) => p.id !== id);
+            saveState();
+            renderPresetManager();
+            renderPresets();
+          });
+        });
+      }
+
+      /* ---------------------------------------------------------------
+       * EXPORT SUMMARY GENERATOR (Text, CSV, Markdown Table)
+       * --------------------------------------------------------------- */
+      function getExportEntries() {
+        if (ui.exportScope === 'week') {
+          const weekSet = new Set(getWeekDateStrings(ui.weekOffset));
+          const { start, end } = getWeekBounds(ui.weekOffset);
+          return {
+            title: `Week of ${formatShortDate(start)} – ${formatShortDate(end)}, ${end.getFullYear()}`,
+            fileSlug: `week-${toLocalDateStr(start)}`,
+            items: state.entries.filter((e) => weekSet.has(e.date)),
+          };
+        }
+        if (ui.exportScope === 'month') {
+          const now = new Date();
+          const prefix = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+          const monthLabel = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+          return {
+            title: monthLabel,
+            fileSlug: `month-${prefix}`,
+            items: state.entries.filter((e) => e.date.startsWith(prefix)),
+          };
+        }
+        return {
+          title: 'All Logged Expenses',
+          fileSlug: `all-${toLocalDateStr(new Date())}`,
+          items: [...state.entries],
+        };
+      }
+
+      function csvEscape(val) {
+        const s = String(val ?? '');
+        if (/[",\n\r]/.test(s)) {
+          return `"${s.replace(/"/g, '""')}"`;
+        }
+        return s;
+      }
+
+      function buildExportText() {
+        const { title, fileSlug, items } = getExportEntries();
+        const includeItems = document.getElementById('exportIncludeItems').checked;
+        const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
+        const total = sorted.reduce((s, e) => s + Number(e.amount), 0);
+
+        const catTotals = {};
+        sorted.forEach((e) => {
+          catTotals[e.category] = (catTotals[e.category] || 0) + Number(e.amount);
+        });
+
+        if (ui.exportFormat === 'csv') {
+          const header = 'Date,Time,Category,Item,Payment,Amount,Currency,Note';
+          const lines = sorted.map((e) =>
+            [
+              e.date,
+              e.time || '',
+              (CATEGORIES[e.category] || CATEGORIES.other).label,
+              e.label,
+              e.payment || 'Cash',
+              Number(e.amount).toFixed(getCurrencyMeta().decimals),
+              state.settings.currency,
+              e.note || '',
+            ]
+              .map(csvEscape)
+              .join(',')
+          );
+          return {
+            content: [header, ...lines].join('\n'),
+            ext: 'csv',
+            mime: 'text/csv;charset=utf-8;',
+            fileName: `pocketfare-${fileSlug}.csv`,
+            count: sorted.length,
+          };
+        }
+
+        if (ui.exportFormat === 'md') {
+          const out = [
+            `# PocketFare Summary — ${title}`,
+            '',
+            `**Total:** ${formatMoney(total)} (${sorted.length} entries)`,
+            '',
+            '## By Category',
+            '| Category | Total |',
+            '| --- | ---: |',
+          ];
+          Object.entries(catTotals)
+            .sort((a, b) => b[1] - a[1])
+            .forEach(([cid, amt]) => {
+              out.push(`| ${(CATEGORIES[cid] || CATEGORIES.other).label} | ${formatMoney(amt)} |`);
+            });
+          if (includeItems && sorted.length > 0) {
+            out.push('', '## Items', '| Date | Item | Category | Paid | Amount | Note |', '| --- | --- | --- | --- | ---: | --- |');
+            sorted.forEach((e) => {
+              out.push(
+                `| ${e.date} | ${e.label} | ${(CATEGORIES[e.category] || CATEGORIES.other).label} | ${e.payment || 'Cash'} | ${formatMoney(e.amount)} | ${e.note || ''} |`
+              );
+            });
+          }
+          return {
+            content: out.join('\n'),
+            ext: 'md',
+            mime: 'text/markdown;charset=utf-8;',
+            fileName: `pocketfare-${fileSlug}.md`,
+            count: sorted.length,
+          };
+        }
+
+        // Default: Human-readable compact plain text summary (ideal for Notes / Messenger / Email)
+        const lines = [
+          `PocketFare Summary — ${title}`,
+          '================================',
+          `Total Spent: ${formatMoney(total)} (${sorted.length} ${sorted.length === 1 ? 'entry' : 'entries'})`,
+        ];
+
+        if (Object.keys(catTotals).length > 0) {
+          lines.push('', 'By Category:');
+          Object.entries(catTotals)
+            .sort((a, b) => b[1] - a[1])
+            .forEach(([cid, amt]) => {
+              const label = (CATEGORIES[cid] || CATEGORIES.other).label;
+              lines.push(`• ${label}: ${formatMoney(amt)}`);
+            });
+        }
+
+        if (includeItems && sorted.length > 0) {
+          lines.push('', 'Log Details:');
+          let currentDate = '';
+          sorted.forEach((e) => {
+            if (e.date !== currentDate) {
+              currentDate = e.date;
+              const daySum = sorted
+                .filter((x) => x.date === currentDate)
+                .reduce((s, x) => s + Number(x.amount), 0);
+              const niceDate = parseLocalDate(currentDate).toLocaleDateString('en-US', {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+              });
+              lines.push(`\n[${niceDate}] — ${formatMoney(daySum)}`);
+            }
+            const notePart = e.note ? ` (${e.note})` : '';
+            lines.push(`  - ${e.label}${notePart}: ${formatMoney(e.amount)} · ${e.payment || 'Cash'}`);
+          });
+        } else if (sorted.length === 0) {
+          lines.push('', 'No expenses recorded for this period.');
+        }
+
+        return {
+          content: lines.join('\n'),
+          ext: 'txt',
+          mime: 'text/plain;charset=utf-8;',
+          fileName: `pocketfare-${fileSlug}.txt`,
+          count: sorted.length,
+        };
+      }
+
+      function renderExportModal() {
+        document.querySelectorAll('.export-scope-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-scope') === ui.exportScope;
+          btn.className = `export-scope-btn py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
+            active
+              ? 'bg-white dark:bg-zinc-900 text-ink-900 dark:text-white shadow-sm'
+              : 'text-ink-500 dark:text-zinc-400 hover:text-ink-900 dark:hover:text-zinc-200'
+          }`;
+        });
+
+        document.querySelectorAll('.export-format-btn').forEach((btn) => {
+          const active = btn.getAttribute('data-format') === ui.exportFormat;
+          btn.className = `export-format-btn py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
+            active
+              ? 'bg-white dark:bg-zinc-900 text-ink-900 dark:text-white shadow-sm'
+              : 'text-ink-500 dark:text-zinc-400 hover:text-ink-900 dark:hover:text-zinc-200'
+          }`;
+        });
+
+        const built = buildExportText();
+        document.getElementById('exportPreview').value = built.content;
+        document.getElementById('exportMetaLabel').textContent = `${built.count} ${built.count === 1 ? 'entry' : 'entries'} ready`;
+        document.getElementById('btnDownloadExportText').textContent = `Download .${built.ext}`;
+        document.getElementById('btnCopyExportText').textContent = 'Copy Summary';
+      }
+
+      /** Safe iframe-friendly clipboard copy using document.execCommand('copy') */
+      function copyTextReliable(text) {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.top = '-9999px';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.focus();
+        temp.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (err) {
+          ok = false;
+        }
+        document.body.removeChild(temp);
+        return ok;
+      }
+
+      function triggerDownload(content, fileName, mime) {
+        try {
+          const blob = new Blob([content], { type: mime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(`Downloaded ${fileName}`, null);
+        } catch (err) {
+          showToast('Download failed — try Copy instead', null);
+        }
+      }
+
+      /* ---------------------------------------------------------------
+       * MODAL, CONFIRM DIALOG & TOAST HELPERS
+       * --------------------------------------------------------------- */
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('hidden');
+        if (id === 'modalConfirm') ui.pendingConfirm = null;
+        const modalIds = ['modalConfirm', 'modalExpense', 'modalExport', 'modalPresets', 'modalSettings'];
+        const anyOpen = modalIds.some((mid) => !document.getElementById(mid)?.classList.contains('hidden'));
+        if (!anyOpen) document.body.classList.remove('overflow-hidden');
+      }
+
+      function openConfirm({ title, message, confirmText = 'Confirm', onConfirm }) {
+        document.getElementById('confirmTitle').textContent = title || 'Are you sure?';
+        document.getElementById('confirmMessage').textContent = message || 'This action cannot be undone.';
+        document.getElementById('btnConfirmOk').textContent = confirmText;
+        ui.pendingConfirm = onConfirm;
+        openModal('modalConfirm');
+      }
+
+      function showToast(message, undoFn = null) {
+        const toast = document.getElementById('toast');
+        const msgEl = document.getElementById('toastMessage');
+        const undoBtn = document.getElementById('toastUndoBtn');
+        if (!toast || !msgEl || !undoBtn) return;
+
+        clearTimeout(ui.toastTimer);
+        ui.undoAction = undoFn;
+        msgEl.textContent = message;
+        undoBtn.classList.toggle('hidden', typeof undoFn !== 'function');
+
+        toast.classList.remove('hidden');
+        const inner = toast.firstElementChild;
+        if (inner) {
+          inner.classList.remove('animate-toast-in');
+          void inner.offsetWidth;
+          inner.classList.add('animate-toast-in');
+        }
+
+        ui.toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+          ui.undoAction = null;
+        }, undoFn ? 4800 : 2800);
+      }
+
+      /* ---------------------------------------------------------------
+       * MASTER RENDER
+       * --------------------------------------------------------------- */
+      function renderAll() {
+        applyTheme();
+        renderWeeklySummary();
+        renderPresets();
+        renderCategoryFilters();
+        renderExpenseLog();
+      }
+
+      /* ---------------------------------------------------------------
+       * EVENT BINDINGS
+       * --------------------------------------------------------------- */
+      function bindEvents() {
+        // Theme toggle
+        document.getElementById('btnTheme').addEventListener('click', () => {
+          state.settings.darkMode = !state.settings.darkMode;
+          saveState();
+          applyTheme();
+        });
+
+        // Week navigation
+        document.getElementById('btnPrevWeek').addEventListener('click', () => {
+          ui.weekOffset -= 1;
+          ui.selectedDay = null;
+          renderAll();
+        });
+        document.getElementById('btnNextWeek').addEventListener('click', () => {
+          if (ui.weekOffset < 0) {
+            ui.weekOffset += 1;
+            ui.selectedDay = null;
+            renderAll();
+          }
+        });
+        document.getElementById('btnJumpToday').addEventListener('click', () => {
+          ui.weekOffset = 0;
+          ui.selectedDay = null;
+          renderAll();
+        });
+        document.getElementById('btnClearDayFilter').addEventListener('click', () => {
+          ui.selectedDay = null;
+          renderAll();
+        });
+        document.getElementById('btnResetLogTarget').addEventListener('click', () => {
+          ui.weekOffset = 0;
+          ui.selectedDay = null;
+          renderAll();
+        });
+
+        // Open custom entry modal
+        document.getElementById('btnOpenCustom').addEventListener('click', () => openExpenseModal(null));
+        document.getElementById('fabCustom').addEventListener('click', () => openExpenseModal(null));
+
+        // Search input
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+          ui.searchQuery = e.target.value;
+          renderExpenseLog();
+        });
+
+        // Clear sample entries
+        document.getElementById('btnClearSample').addEventListener('click', () => {
+          openConfirm({
+            title: 'Clear sample entries?',
+            message: 'Your own logged fares and presets will be kept.',
+            confirmText: 'Clear samples',
+            onConfirm: () => {
+              state.entries = state.entries.filter((e) => !e.isSample);
+              saveState();
+              renderAll();
+              showToast('Sample entries cleared', null);
+            },
+          });
+        });
+
+        // Toast Undo button
+        document.getElementById('toastUndoBtn').addEventListener('click', () => {
+          if (ui.undoAction) {
+            const fn = ui.undoAction;
+            ui.undoAction = null;
+            clearTimeout(ui.toastTimer);
+            document.getElementById('toast').classList.add('hidden');
+            fn();
+          }
+        });
+
+        // Expense form submit
+        document.getElementById('expenseForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('expId').value;
+          const amount = parseFloat(document.getElementById('expAmount').value);
+          const label = document.getElementById('expLabel').value.trim();
+          const date = document.getElementById('expDate').value;
+          const time = document.getElementById('expTime').value;
+          const note = document.getElementById('expNote').value.trim();
+          const errEl = document.getElementById('expFormError');
+
+          if (!Number.isFinite(amount) || amount <= 0) {
+            errEl.textContent = 'Please enter a valid fare amount greater than 0.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (!label) {
+            errEl.textContent = 'Please enter a short item label.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          errEl.classList.add('hidden');
+
+          if (id) {
+            updateExpense(id, {
+              label,
+              amount,
+              category: ui.selectedModalCategory,
+              payment: ui.selectedModalPayment,
+              date,
+              time,
+              note,
+            });
+          } else {
+            addExpense({
+              label,
+              amount,
+              category: ui.selectedModalCategory,
+              payment: ui.selectedModalPayment,
+              date,
+              time,
+              note,
+            });
+            if (document.getElementById('expSavePreset').checked) {
+              state.presets.push({
+                id: makeId('p'),
+                label: label.slice(0, 20),
+                amount,
+                category: ui.selectedModalCategory,
+                payment: ui.selectedModalPayment,
+              });
+              saveState();
+              renderPresets();
+            }
+          }
+
+          closeModal('modalExpense');
+        });
+
+        // Delete & Duplicate inside Edit Modal
+        document.getElementById('btnDeleteExpense').addEventListener('click', () => {
+          const id = document.getElementById('expId').value;
+          closeModal('modalExpense');
+          deleteExpense(id);
+        });
+
+        document.getElementById('btnDuplicateExpense').addEventListener('click', () => {
+          const id = document.getElementById('expId').value;
+          const original = state.entries.find((e) => e.id === id);
+          if (!original) return;
+          closeModal('modalExpense');
+          addExpense({
+            label: original.label,
+            amount: original.amount,
+            category: original.category,
+            payment: original.payment,
+            note: original.note,
+            date: toLocalDateStr(new Date()),
+            time: getCurrentTimeStr(),
+          });
+        });
+
+        // Export Modal controls
+        document.getElementById('btnExport').addEventListener('click', () => {
+          renderExportModal();
+          openModal('modalExport');
+        });
+        document.querySelectorAll('.export-scope-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            ui.exportScope = btn.getAttribute('data-scope');
+            renderExportModal();
+          });
+        });
+        document.querySelectorAll('.export-format-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            ui.exportFormat = btn.getAttribute('data-format');
+            renderExportModal();
+          });
+        });
+        document.getElementById('exportIncludeItems').addEventListener('change', renderExportModal);
+
+        document.getElementById('btnCopyExport').addEventListener('click', () => {
+          const content = document.getElementById('exportPreview').value;
+          const ok = copyTextReliable(content);
+          if (ok) {
+            document.getElementById('btnCopyExportText').textContent = 'Copied ✓';
+            showToast('Summary copied to clipboard', null);
+            setTimeout(() => {
+              document.getElementById('btnCopyExportText').textContent = 'Copy Summary';
+            }, 1800);
+          } else {
+            document.getElementById('exportPreview').select();
+            showToast('Selected text — press Ctrl/Cmd+C', null);
+          }
+        });
+
+        document.getElementById('btnDownloadExport').addEventListener('click', () => {
+          const built = buildExportText();
+          triggerDownload(built.content, built.fileName, built.mime);
+        });
+
+        // Preset Manager Modal controls
+        document.getElementById('btnManagePresets').addEventListener('click', () => {
+          renderPresetManager();
+          openModal('modalPresets');
+        });
+
+        document.getElementById('newPresetForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const label = document.getElementById('presetLabelInput').value.trim();
+          const amount = parseFloat(document.getElementById('presetAmountInput').value);
+          const category = document.getElementById('presetCategoryInput').value;
+          const payment = document.getElementById('presetPaymentInput').value;
+          if (!label || !Number.isFinite(amount) || amount <= 0) return;
+
+          state.presets.push({ id: makeId('p'), label, amount, category, payment });
+          saveState();
+          e.target.reset();
+          renderPresetManager();
+          renderPresets();
+          showToast(`Added "${label}" quick button`, null);
+        });
+
+        document.getElementById('btnRestoreDefaultPresets').addEventListener('click', () => {
+          state.presets = getDefaultPresets(state.settings.currency);
+          saveState();
+          renderPresetManager();
+          renderPresets();
+          showToast('Restored default presets', null);
+        });
+
+        // Settings Modal controls
+        document.getElementById('btnSettings').addEventListener('click', () => {
+          document.getElementById('settingCurrency').value = state.settings.currency;
+          document.getElementById('settingBudget').value = state.settings.weeklyBudget || 0;
+          document.getElementById('settingWeekStart').value = String(state.settings.weekStartsOn);
+          document.getElementById('settingSound').checked = !!state.settings.soundEnabled;
+          openModal('modalSettings');
+        });
+
+        document.getElementById('settingCurrency').addEventListener('change', (e) => {
+          state.settings.currency = e.target.value;
+          saveState();
+          renderAll();
+        });
+        document.getElementById('settingBudget').addEventListener('input', (e) => {
+          state.settings.weeklyBudget = Math.max(0, Number(e.target.value) || 0);
+          saveState();
+          renderWeeklySummary();
+        });
+        document.getElementById('settingWeekStart').addEventListener('change', (e) => {
+          state.settings.weekStartsOn = Number(e.target.value);
+          ui.selectedDay = null;
+          saveState();
+          renderAll();
+        });
+        document.getElementById('settingSound').addEventListener('change', (e) => {
+          state.settings.soundEnabled = e.target.checked;
+          saveState();
+        });
+
+        // JSON Backup & Restore
+        document.getElementById('btnBackupJson').addEventListener('click', () => {
+          const payload = JSON.stringify(state, null, 2);
+          triggerDownload(payload, `pocketfare-backup-${toLocalDateStr(new Date())}.json`, 'application/json');
+        });
+
+        document.getElementById('inputRestoreJson').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result));
+              if (!Array.isArray(parsed.entries)) throw new Error('Invalid format');
+              state.entries = parsed.entries;
+              if (Array.isArray(parsed.presets)) state.presets = parsed.presets;
+              if (parsed.settings) state.settings = { ...state.settings, ...parsed.settings };
+              saveState();
+              renderAll();
+              closeModal('modalSettings');
+              showToast(`Restored ${state.entries.length} entries`, null);
+            } catch (err) {
+              showToast('Could not read that backup file', null);
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Clear all entries with custom confirm dialog
+        document.getElementById('btnAskClearAll').addEventListener('click', () => {
+          openConfirm({
+            title: 'Clear all expenses?',
+            message: 'All recorded entries will be deleted from this browser. Consider downloading a backup first.',
+            confirmText: 'Clear All',
+            onConfirm: () => {
+              state.entries = [];
+              saveState();
+              closeModal('modalSettings');
+              renderAll();
+              showToast('All entries cleared', null);
+            },
+          });
+        });
+
+        // Copy deployed public link (shows a hint if opened locally or in preview)
+        document.getElementById('btnCopyAppLink').addEventListener('click', () => {
+          if (!location.protocol.startsWith('http')) {
+            showToast('Host this file as index.html to get a public URL', null);
+            return;
+          }
+          const cleanUrl = `${location.origin}${location.pathname}`;
+          const ok = copyTextReliable(cleanUrl);
+          showToast(ok ? 'App link copied to clipboard' : cleanUrl, null);
+        });
+
+        // One-tap PWA Install button (appears on supported browsers like Chrome/Edge)
+        document.getElementById('btnInstallApp').addEventListener('click', async () => {
+          const promptEvent = ui.deferredInstallPrompt;
+          if (!promptEvent) return;
+          promptEvent.prompt();
+          try {
+            const choice = await promptEvent.userChoice;
+            if (choice.outcome === 'accepted') {
+              showToast('Installing PocketFare…', null);
+            }
+          } catch (err) {
+            // Silently ignore dismissed prompts
+          }
+          ui.deferredInstallPrompt = null;
+          document.getElementById('btnInstallApp').classList.add('hidden');
+        });
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          ui.deferredInstallPrompt = e;
+          document.getElementById('btnInstallApp')?.classList.remove('hidden');
+        });
+
+        window.addEventListener('appinstalled', () => {
+          ui.deferredInstallPrompt = null;
+          document.getElementById('btnInstallApp')?.classList.add('hidden');
+          showToast('PocketFare added to Home Screen', null);
+        });
+
+        window.addEventListener('online', updateNetworkStatus);
+        window.addEventListener('offline', updateNetworkStatus);
+
+        document.getElementById('btnConfirmCancel').addEventListener('click', () => {
+          closeModal('modalConfirm');
+        });
+        document.getElementById('btnConfirmOk').addEventListener('click', () => {
+          const fn = ui.pendingConfirm;
+          ui.pendingConfirm = null;
+          closeModal('modalConfirm');
+          if (typeof fn === 'function') fn();
+        });
+
+        // Close buttons & backdrop clicks
+        document.querySelectorAll('[data-close]').forEach((el) => {
+          el.addEventListener('click', () => closeModal(el.getAttribute('data-close')));
+        });
+
+        // Keyboard Escape closes the topmost visible modal
+        document.addEventListener('keydown', (e) => {
+          if (e.key !== 'Escape') return;
+          const order = ['modalConfirm', 'modalExpense', 'modalExport', 'modalPresets', 'modalSettings'];
+          for (const id of order) {
+            if (!document.getElementById(id).classList.contains('hidden')) {
+              closeModal(id);
+              break;
+            }
+          }
+        });
+      }
+
+      /* ---------------------------------------------------------------
+       * BOOTSTRAP
+       * --------------------------------------------------------------- */
+      function init() {
+        loadState();
+        attachWebAppManifest();
+        bindEvents();
+        renderAll();
+        updateNetworkStatus();
+        registerServiceWorker();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
